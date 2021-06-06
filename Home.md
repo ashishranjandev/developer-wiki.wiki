@@ -1,4 +1,4 @@
-# Welcome to the Java developer' programming guide!
+# Welcome to the Java developer's programming guide!
 
 Keep this handy for quick programming tasks resolution.
 
