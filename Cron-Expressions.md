@@ -4,6 +4,13 @@ In Spring Boot Scheduler
 @Scheduled(cron = "0 1 1 * * ?")
 ```
 
+This will execute at 1.01 and 13.01. It can be used when you need to run the job without a pattern multiple times a day.
+And the zone attribute is very useful, when you do deployments in remote servers. This was introduced with spring 4.
+
+```
+@Scheduled(cron = "0 1 1,13 * * ?", zone = "CST")
+```
+
 Cron expression is represented by six fields:
 
 ```
