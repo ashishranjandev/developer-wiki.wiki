@@ -1,0 +1,11 @@
+# Welcome to the Java programming guide!
+
+Keep this handy for quick programming tasks resolution.
+
+This repository is part of Java Design Patterns project, which consists of
+* [Java Collection Templates](https://github.com/ashishranjandev/programming-wiki/wiki/cron-expressions)
+* [Write GitHub ReadMe](https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet)
+* [Kubernetes Commands](https://github.com/ashishranjandev/programming-wiki/wiki/kubernetes-commands)
+* [Snippets](https://github.com/ashishranjandev/programming-wiki/30-seconds-of-java)
+
+Find information about specific topics by navigating the side menu.
