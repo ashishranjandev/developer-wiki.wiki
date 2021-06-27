@@ -19,4 +19,10 @@ long i = response.getNodes()
                  .filter(node -> node.getId() != null)
                  .peek(node -> node.setValue("This is the id: " + node.getId()))
                  .count();
+
+integers.values().stream().mapToInt(Integer::intValue).sum();
+
+LongAdder a = new LongAdder();
+map.values().parallelStream().forEach(a::add);
+sum = a.intValue();
 ```
