@@ -263,6 +263,9 @@ kubectl logs my-pod --previous                      # dump pod logs (stdout) for
 kubectl logs my-pod -c my-container                 # dump pod container logs (stdout, multi-container case)
 kubectl logs -l name=myLabel -c my-container        # dump pod logs, with label name=myLabel (stdout)
 kubectl logs my-pod -c my-container --previous      # dump pod container logs (stdout, multi-container case) for a previous instantiation of a container
+
+kubectl logs --follow papertrail-demo-76bf4969df-9gs5w #Follow Logs
+
 kubectl logs -f my-pod                              # stream pod logs (stdout)
 kubectl logs -f my-pod -c my-container              # stream pod container logs (stdout, multi-container case)
 kubectl logs -f -l name=myLabel --all-containers    # stream all pods logs with label name=myLabel (stdout)
