@@ -26,3 +26,14 @@ LongAdder a = new LongAdder();
 map.values().parallelStream().forEach(a::add);
 sum = a.intValue();
 ```
+
+Collectors
+
+To Map
+
+```java
+// Creating a map of Books with Release Year as the Key
+books.stream().collect(
+      Collectors.toMap(Book::getReleaseYear, Function.identity()));
+
+```
