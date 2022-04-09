@@ -1,5 +1,5 @@
 
-##jps
+## jps
 
 * Ships with the JVM
 * Can list running JVMs
@@ -7,7 +7,7 @@
 
 <img width="333" alt="image" src="https://user-images.githubusercontent.com/7961679/162585290-c988b602-ba15-4cdd-aa30-c51aa5dc983b.png">
 
-##JvisualVM
+## JvisualVM
 
 * Ships with the VM
 * Very versatile tool
@@ -36,7 +36,7 @@ jmap -histo:[live,] <pid>
 [C is char Array
 [Ljava.lang.Object; is Object Array
 
-Heap Dump
+## Heap Dump
 
 A copy of all live objects in the application's heap
 
@@ -44,12 +44,25 @@ A copy of all live objects in the application's heap
 * Slow and Large - Requires space to store and time to take the dump
 * High Detail - Object Relationships and per object memory
 
+### 1st way
+
 ```shell
 jmap -dump:[live,] file=/path/to/dump <pid>
 ```
 
 <img width="407" alt="image" src="https://user-images.githubusercontent.com/7961679/162586528-2639c91d-c814-4e9a-b034-04ffe13d44aa.png">
 
+### 2nd way
+<img width="1232" alt="image" src="https://user-images.githubusercontent.com/7961679/162586776-b8874afa-e408-4ec1-af4b-467b9b4bdf05.png">
+
+<img width="953" alt="image" src="https://user-images.githubusercontent.com/7961679/162586827-b459dd13-fc9f-446a-b17f-59fccf315ef6.png">
 
 
+### 3rd Way
+
+-XX :+HeapDumpOnOutOfMemoryError
+-XX :HeapDumpPath=/path/to/dump
+
+Performs a heap dump when you run out of memory(or spends too long performing GC)
+Can be useful but can delay restart times
 
