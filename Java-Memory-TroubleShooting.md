@@ -83,10 +83,19 @@ Previous two are snapshot driven analysis. Memory profiling is different.
 
 | JVusualVM | Java Mission Control |
 |-----------|-----------------------|
-|. Free, Open Source Tool| Free for use in Development|
+| Free, Open Source Tool| Free for use in Development|
 | Ships with JDK | Ships with Java 8+ |
 | Includes a Memory Profiler | Includes a Memory Profiler |
 | Can disable escape analaysis | More Accurate|
 
+
+## How to Profile?
+
+<img width="978" alt="image" src="https://user-images.githubusercontent.com/7961679/162588385-dc73804f-37bc-4c2a-8b69-c95cb775b645.png">
+
+<img width="1321" alt="image" src="https://user-images.githubusercontent.com/7961679/162588538-ed2dd343-e4ad-4a74-a6cb-3644d8a5ace9.png">
+
+
+Note: Memory profiling should be avoided in production server as it slows down the process.
 
 
