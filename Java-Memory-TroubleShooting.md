@@ -82,8 +82,7 @@ Previous two are snapshot driven analysis. Memory profiling is different.
 * Records memory allocations and related information
 
 | JVusualVM | Java Mission Control |
-------------------------------------
-|.          |.                      |
+|-----------|-----------------------|
 |. Free, Open Source Tool| Free for use in Development|
 | Ships with JDK | Ships with Java 8+ |
 | Includes a Memory Profiler | Includes a Memory Profiler |
