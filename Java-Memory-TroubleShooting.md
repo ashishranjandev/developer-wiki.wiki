@@ -1,5 +1,5 @@
 
-jps
+##jps
 
 * Ships with the JVM
 * Can list running JVMs
@@ -7,7 +7,7 @@ jps
 
 <img width="333" alt="image" src="https://user-images.githubusercontent.com/7961679/162585290-c988b602-ba15-4cdd-aa30-c51aa5dc983b.png">
 
-JvisualVM
+##JvisualVM
 
 * Ships with the VM
 * Very versatile tool
@@ -16,5 +16,40 @@ JvisualVM
 <img width="1079" alt="image" src="https://user-images.githubusercontent.com/7961679/162585539-f8fc4cd5-70b0-4b49-b4e5-d9c5701314e3.png">
 
 <img width="1206" alt="image" src="https://user-images.githubusercontent.com/7961679/162585634-2422efad-dac9-44a9-b3f0-fccfee094e2c.png">
+
+
+## Object Histogram
+
+A listing of how much memory is used by different types of objects
+
+* Snapshot: What is in the heap currently
+* Quick: Very fast to collect
+* Low Detail: Doesn't list cause or object relationship
+
+```shell
+jmap -histo:[live,] <pid>
+```
+
+<img width="557" alt="image" src="https://user-images.githubusercontent.com/7961679/162586014-ae8a1464-9d85-4718-9b60-19b4f57f12ff.png">
+
+[B is byte Array
+[C is char Array
+[Ljava.lang.Object; is Object Array
+
+Heap Dump
+
+A copy of all live objects in the application's heap
+
+* Snapshot - What is in the heap currently
+* Slow and Large - Requires space to store and time to take the dump
+* High Detail - Object Relationships and per object memory
+
+```shell
+jmap -dump:[live,] file=/path/to/dump <pid>
+```
+
+<img width="407" alt="image" src="https://user-images.githubusercontent.com/7961679/162586528-2639c91d-c814-4e9a-b034-04ffe13d44aa.png">
+
+
 
 
