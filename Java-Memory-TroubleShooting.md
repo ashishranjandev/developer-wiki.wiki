@@ -32,9 +32,9 @@ jmap -histo:[live,] <pid>
 
 <img width="557" alt="image" src="https://user-images.githubusercontent.com/7961679/162586014-ae8a1464-9d85-4718-9b60-19b4f57f12ff.png">
 
-[B is byte Array
-[C is char Array
-[Ljava.lang.Object; is Object Array
+* [B is byte Array
+* [C is char Array
+* [Ljava.lang.Object; is Object Array
 
 ## Heap Dump
 
@@ -65,4 +65,29 @@ jmap -dump:[live,] file=/path/to/dump <pid>
 
 Performs a heap dump when you run out of memory(or spends too long performing GC)
 Can be useful but can delay restart times
+
+
+### Tools Available
+
+* Free Heap Dump Analyzer - Eclipse MAT - http://eclipse.org/mat
+* Other Tools Usable
+JVisualVM, jhat
+
+## Memory Profiling
+
+Previous two are snapshot driven analysis. Memory profiling is different.
+
+* Event Driven (Pattern of activity over time)
+* See patterns of activity
+* Records memory allocations and related information
+
+| JVusualVM | Java Mission Control |
+------------------------------------
+|.          |.                      |
+|. Free, Open Source Tool| Free for use in Development|
+| Ships with JDK | Ships with Java 8+ |
+| Includes a Memory Profiler | Includes a Memory Profiler |
+| Can disable escape analaysis | More Accurate|
+
+
 
