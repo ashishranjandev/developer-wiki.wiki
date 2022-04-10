@@ -98,4 +98,49 @@ Previous two are snapshot driven analysis. Memory profiling is different.
 
 Note: Memory profiling should be avoided in production server as it slows down the process.
 
+## Memory Leak
+
+A memory leak occurs when memory that has been allocated and is no longer needed does not get released.
+
+Retaining a reference
+```java
+private Object obj;
+
+public void foo() {
+     obj = new Object();
+}
+```
+
+In the above case GC would not free the memory.
+
+How to find out?
+
+### Heap Dumps
+* Retained Heap: Find objects that cause the most heap to be retained
+* Filter: Top objects will usually be noise
+* Investigate: Look at what these objects are referencing or being referenced by
+
+<img width="1223" alt="image" src="https://user-images.githubusercontent.com/7961679/162616963-48e16848-5d1c-47ad-badf-d4fbce8186e1.png">
+
+If the memory is having saw tooth pattern and the consumption is increasing with time there is a memory leak.
+
+<img width="366" alt="image" src="https://user-images.githubusercontent.com/7961679/162617627-90eaddfb-95d0-43c0-b326-2351a6f420c0.png">
+
+<img width="673" alt="image" src="https://user-images.githubusercontent.com/7961679/162617035-d5e5f794-45cc-4254-9d93-0fc1e2690df3.png">
+
+We take a heap dump and open in Eclipse Memory Analyszer. 
+Cache can often be source of memory leaks.
+
+### Memory profiling
+
+Periodically GC Runs.
+
+Age of Object - Number of GC cycles an object has survived.
+Generations Count - Number of different ages of objects that are surviving for a given class.
+
+Classes with increasing generations counts are leak candidates.
+This means objects of this class is being created but not being collected.
+
+<img width="843" alt="image" src="https://user-images.githubusercontent.com/7961679/162617740-a366ec5f-da27-4d7d-aad7-b8af9ad5de15.png">
+
 
