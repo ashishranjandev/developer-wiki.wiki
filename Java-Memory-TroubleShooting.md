@@ -194,3 +194,10 @@ top -p <pid>
 * Still need to find leaks
 * We can use Mbeans(JDK 7+) to introspect the actual byte buffer memory mapped file memory consumption.
 
+To View Buffer Pool Consumption
+
+We can install plugin - JVisualVM-BufferMonitor in JVisualVM
+
+<img width="1192" alt="image" src="https://user-images.githubusercontent.com/7961679/163546559-16d1cd19-214a-424c-825c-7414c83be71f.png">
+
+<img width="922" alt="image" src="https://user-images.githubusercontent.com/7961679/163546698-f531a178-de81-4d1c-95aa-38b6cf7a7ccc.png">
