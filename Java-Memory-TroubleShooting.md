@@ -143,4 +143,54 @@ This means objects of this class is being created but not being collected.
 
 <img width="843" alt="image" src="https://user-images.githubusercontent.com/7961679/162617740-a366ec5f-da27-4d7d-aad7-b8af9ad5de15.png">
 
+## Advanced Memory Leak Types
+
+* ClassLoaders - Leaks caused by Java's ClassLoader mechanism
+* ThreadLocals - ThreadLocal variables
+* OffHeap Memory - Directly allocated memory
+
+Class Loader - A Class Loader is mechanism for dynamically loading Java classes, as raw bytecode, into a JVM.
+
+Why are class loaders used?
+All classes are loaded by a class loader.
+The JVM has 3 built in classes loaders - bootstrap, extension and system.
+User defined class loaders are commonly used as an extension mechanism.
+For example in loading plugins or servlet containers.
+
+If the class being loaded by classloader is being referenced somewhere(e.g. logger) it will not get cleaned up and every time we call it the class would be present in the memory.
+
+### TheadLocal
+
+A field, where each thread has its own independently initialized copy of the variable
+
+Theadlocals are automatically cleaned when thread exits but if we reuse the thread for another action then there is a risk of a leak if we don't remove the value.
+
+### Off Heap Memory Leaks (Relatively rare!)
+
+|Heap| Off-Heap |
+|----|----------|
+| Managed by JVM/GC| Managed Manually|
+| Arena allocated regions | Individually allocated buffers|
+| Java Objects allocated here | Custom Data Stores|
+
+Types of Off-Heap Memory
+
+* Native Code - JNI Invoked native libraries. Out of Scope.
+* Direct Buffeers - Off Heap buffers allocated by Java Buffer API. Used as buffers for writing to Networks or Files.
+* Memory mapped files - Used for interprocess communications.
+
+This storage won't appear as retained heap. Java process might take more memory than what is mentioned in -Xmx as it only applies to heap memory.
+
+Tools
+
+```shell
+top -p <pid>
+```
+* Enforce buffer allocation limit
+```shell
+-XX:MaxDirectMemorySize=1g
+```
+* Stops from hitting unbounded buffer growth.
+* Still need to find leaks
+* We can use Mbeans(JDK 7+) to introspect the actual byte buffer memory mapped file memory consumption.
 
