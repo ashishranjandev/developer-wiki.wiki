@@ -201,3 +201,109 @@ We can install plugin - JVisualVM-BufferMonitor in JVisualVM
 <img width="1192" alt="image" src="https://user-images.githubusercontent.com/7961679/163546559-16d1cd19-214a-424c-825c-7414c83be71f.png">
 
 <img width="922" alt="image" src="https://user-images.githubusercontent.com/7961679/163546698-f531a178-de81-4d1c-95aa-38b6cf7a7ccc.png">
+
+## Resolving OutOfMemoryError: java heap space
+
+Two Reasons
+
+### Memory Leaks
+Memory grows with activity over time
+Don't free what's allocated
+
+### Memory Overconsumption
+Grows with currently active work
+Simply using too much memory
+
+Causes:
+* Memory has a finite limit  - either using -Xmx or JVM would take quarter of system's memory
+* Application needs more is available - Inefficiency or lack of RAM
+Grow
+* Growing in relation to current load - Can go down as well as up
+e.g. concurrent sessions, loading all input data in memory, etc
+
+
+How to Resolve?
+* Identify what's using your memory
+* Reduce memory Consumption - Allocate less, don't reference much
+* Measure again to validate
+
+Tips
+* do not load the whole resultset of large input in memory
+* Use Primitive Numberic types over Boxed numeric types.
+The primitives are faster and use less memory.
+* Recalculate instead of Storing - Caches takes memory so it can consume lot of memory
+* Simplify Domain Model - Abstractions and Complexity can add Overhead
+* Increase Available Memory -Xmx4G (Careful about RAM size as it could lead to swapping)
+* Don't hold objects in memory that you don't need.
+* Monitoring - GC logs/ JVisulaVM/ Free APM (Prometheus)/ Paid APM - Can alert also
+* Do Performance Testing with same hardware as prod - How many concurrent users, size of input
+* Speculatively pick at low hanging fruit
+
+## Allocating Objects
+
+Myth - Allocating Objects is Free
+
+2 costs are involved
+
+* CPU Cache locality - Allocating Objects reduce the effectiveness of your CPU's Cache.
+RAM Speed is not being able to keep up with CPU advancements hence caching in CPU cache is important.
+Modern CPUs have multilayered caches
+Allocating objects writes to memory, washing the cache
+Effect ameliorated by LRU Caches
+
+* Time Spent Allocating - Actually allocating objects takes time in and of itself
+
+Allocation in GC'd systems is very fast
+But it is not free
+Different Collectors have different costs
+- Eg: Parallel Collector is faster that G1
+
+Execution Profiles won't help
+
+* Sampling happens at "safepoints"
+Application never sampled during allocation
+* Profiles an slow down application
+* Execution Profiles tell you about code
+Don't even have a way of referencing allocation rates
+
+Memory Profiles can help
+* Measure - Identify allocation hotspots
+* Coorelate - See if they happen in execution Hotspots
+* Optimize - Reduce memory allocation with hotspots
+
+### Improving Latency
+
+Stop the world GC cycle or Full GC hampers Latency
+
+General assumption of GC
+* Most Objects Die Young - Based on research over lifetime
+* Split Memory into Generations - Collect younger generations more frequently
+
+GC Pauses don't directly correlate to allocation rates. It depends on type of GC
+
+ThroughPutCollector or Parallel Collector - Default till JDK8
+
+Young Generation
+ - Copies live objects to next generation
+ - Costs scale with size of live dataset
+Old Generation
+ - Compacts objects down to contiguous memory
+ - Costs scale with size of heap
+
+GC Frequency based on generational region being full.
+
+G1 Collectors - Default from JDK8
+
+Splits heaps into may regions
+Young Gen
+ - All collected every pause
+Old Gen
+ - Split collection up over different Young Gen Pauses
+GC can't necessarily keep up with too much allocation
+
+How frequent allocation hurts latency?
+Fill up young gen - more frequent GC Pauses
+Premature Promotion - Objects get promoted to old Gen
+More frequent Full GCs - Eventually Old Gen is also full resulting in longer GC Pauses
+
+Tip - Instead of using Map prefer using primitive arrays.
