@@ -88,3 +88,17 @@ This comes in handy in cases where applications typically perform actions in bat
 
 * Throughput - amount of work that an application can accomplish per unit of time.
 
+| Production Monitoring | Performance Testing |
+| --------------------- | --------------------|
+|Operations Activity | Development Activity|
+|Collect and aggregate metric data | Define application/component under test |
+| Metric Data Storage | Generate load against application |
+| Analysis, visualization, alerting | Analyze results |
+| Helps to anticipate and solve performance problems | Gives aggerateted information about user's actual experience |
+
+Performance Testing tips:
+
+* Use representative data : Input data should be representative of how the application or code will actually be used.
+* ramp-up period is required: ramp-up period, is a period of time when the test is running but the recording of the response times or throughput has not yet started. The warm-up period is needed to allow the JVM complete its classloading and to allow any runtime optimizations, cache warming, or code compilation to complete.
+
+
