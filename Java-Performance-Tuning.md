@@ -21,4 +21,60 @@ A disk seek takes 3, 000, 000 ns or 3 ms, and reading 1 million sequential bytes
 * Smaller the program is, the higher the likelihood of its instructions and data fitting the cache. So data structures and patterns that lay out data in memory sequentially, like the Java ArrayList, are faster than nonsequential data structures, like the LinkedList for example.
 * Sequential data access is generally faster than random data access.
 
+How to measure system performance?
 
+USE by Brendan Gregg (Utilisation, Saturation and Errors method of all resources of system)
+
+Resources of our system - 
+* CPU cycles
+* RAM capacity
+* Disk capacity
+* Disk I/O
+* Network I/O
+
+Utilisation - The proportion of a resource that is used or the average time that the resource was busy servicing work.
+Saturation - Is the degree to which the resource has extra work that it can't service
+* CPU Run Queue - CPU
+* Swap Space - RAM
+
+Errors - Count of error events for a resource
+effect of errors on Performance - 
+* Error Handling
+* Retries
+* Fewer pool resources
+
+Software Resources
+
+* Thread pool, for example, can define utilization as the number of threads currently executing a task, while saturation can be defined as the number of items in the thread pool work queue. 
+* For locks, utilization can be defined as the time the lock was held, and saturation can be defined as the number of threads queued and waiting in the lock. 
+
+
+Tools to capture the above metrics
+
+```shell
+vmstat 1 10
+```
+The vmstat tool is a virtual tool that goes beyond reporting on virtual memory statistics, but also the number of processes in the run queue, swap memory usage, block I/O, the number of interrupts and context switches per second, and processor usage. 
+
+Four components of CPU Utlisation
+
+* User time
+* System/Kernel time
+* Idle time
+* I/O Waiting time
+
+Although it may sound counterintuitive, it's actually desirable to have as high of CPU usage as possible for as short of a period of time as possible.
+In essence, the more CPU time an application gets, the faster it can execute. This is the logic behind adding more CPU cores or reducing blocking calls so that applications can get to the CPU faster and execute faster. <br/>
+
+A high run queue for a prolonged period of time is a sign of saturation and will result in performance degradation. 
+
+
+A more interesting indicator of memory capacity issues, however, is the saturation metrics. In Linux, when the OS runs out or gets low on RAM, it'll move some memory pages to a special location on disk called the swap space in order to make room for pages that are higher in demand. This process is called swapping and is an indicator of memory capacity saturation and possible performance degradation. Now we should note that even if there is sufficient RAM, the Linux kernel may choose to move memory pages that are hardly ever used to swap space. So when looking at swap activity, we should pair those numbers with memory usage numbers as well. Windows uses the swap file differently. In Windows, the swap file is called the page file, and instead of acting essentially as a spillover space for pages that can't fit in RAM, the page file contains all the memory pages currently needed or committed to. And then RAM just contains the active working set of pages. This means that RAM essentially functions as a cache of the page file, and since every page in RAM is already in the page file, it can quickly drop pages out of RAM when it needs to use the space for something else. If a reference to a page in RAM cannot be resolved, this results in a page fault, and the page must then be fetched from disk into RAM. Therefore, one of the key metrics for memory capacity saturation in Windows is the pages input per second. This is the rate at which pages are read from disk to resolved page faults. A high value of this metric is an indication of performance degradation.  <br/>
+
+
+```shell
+iostat
+```
+<img width="348" alt="image" src="https://user-images.githubusercontent.com/7961679/163676290-5c641df2-cf81-4697-a110-7f6d8538c772.png">
+
+Wee can run the iostat command and view usage statistics. Iostat also has these await statistics that show the average time for read requests issued to the device to be served and the average time for write requests to be served. This time includes both how long the request spent in queue and how long it took to service the request. Therefore, it's a good indication of saturation. A high value here could be an indicator of an I/O bottleneck and performance issues. For Windows, there's the Disk Read Bytes per second and Disk Write Bytes per second, which show the utilization. There's also the Avg. Disk Read Queue Length and the Avg. Disk Write Queue Length, which show the saturation.<br/>
