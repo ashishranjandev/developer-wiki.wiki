@@ -244,7 +244,26 @@ Concerned with understanding what objects are using up memory and how memory is 
 > monitor the memory usage of your class objects over time
 > find out what objects are growing and shrinking in size
 > where in your code these allocations are taking place. 
+> number and types of garbage collections that have occurred
+> the length of the pause times for each garbage collection
+> how much memory they were able to free.
 * Thread Profiling
+Thread profiling is primarily concerned with understanding what states threads are in and why.
+(Thread profiling is useful when your application is not as performant as it should be, yet its CPU usage is low.)
+1. see if your threads are able to run in parallel or not
+2. find out how much time your threads spend sleeping, waiting, blocked, or executing 
+3. find and analyze cases of high lock contention. 
 * I/O Profiling (Less commonly used)
+
+
+### Java Profiler Software
+
+* JProfiler (Commercial) - Includes Automated Analysis
+* YourKit Java Profiler (Commercial)
+* Java VisualVM
+* NetBeans Profiler
+* Java Flight Recorder - Low Performance impact, From Version 6 gives analysis as well
+
+
 
 
