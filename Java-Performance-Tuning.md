@@ -101,4 +101,33 @@ Performance Testing tips:
 * Use representative data : Input data should be representative of how the application or code will actually be used.
 * ramp-up period is required: ramp-up period, is a period of time when the test is running but the recording of the response times or throughput has not yet started. The warm-up period is needed to allow the JVM complete its classloading and to allow any runtime optimizations, cache warming, or code compilation to complete.
 
+Phases of Production Monitoring
 
+* instrumentation, collection, and aggregation phase
+> Metrics libraries like Dropwizard metrics, Micrometer metrics, Netflix's Spectator, and Google's OpenCensus and Prometheus client library.
+> We can use timer from a metrics library.
+> Better alternative to manual instrumentation is to enable profiling and use a low-overhead production profiler
+* Storage Phase
+> InfluxDB, Elasticsearch, Graphite, OpenTSB, Prometheus time seeries database and commercial solutions like Datadog, Dynatrance.
+* Analysis, Visulization and alerting phase
+> We have Grafana, Kibana, JMX Tools, Prometheus dashboards and more
+
+Java Mission Control is a tool for collecting low-level and detailed runtime information from a JVM.<br/>It integrates information available in all the older standalone apps like jstat, jinfo, jmap, jstack, and JConsole.<br/>
+JMC comes bundled in JDK 7 or lower.
+
+JMC contains a graphical user interface for Java Flight Recorder, a profiler that we'll look at in the next module. JMC can connect to both local and remote JVM processes.<br/>
+For Remote Connection some command line arguments may be required and JMC would need password or cert-based login.
+
+Jcmd is the command-line equivalent of Java Mission Control.
+unlike Mission Control, it cannot connect to remote processes.
+If remote JMX monitoring is not enabled, we can ssh into host and run jcmd.<br/>
+Good for scripting.
+
+<img width="677" alt="image" src="https://user-images.githubusercontent.com/7961679/163714742-08d740bd-d791-4d1b-a726-1ecccd2526a8.png">
+
+
+<img width="444" alt="image" src="https://user-images.githubusercontent.com/7961679/163714882-083694a0-576c-477f-a9ee-558a07196fde.png">
+```shell
+jcmd 14652 PerfCounter.print | less
+```
+<img width="267" alt="image" src="https://user-images.githubusercontent.com/7961679/163714917-fc0b649b-66ee-498d-b63a-950bea8ae6a5.png">
