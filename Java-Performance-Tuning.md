@@ -125,9 +125,10 @@ Good for scripting.
 
 <img width="677" alt="image" src="https://user-images.githubusercontent.com/7961679/163714742-08d740bd-d791-4d1b-a726-1ecccd2526a8.png">
 
-
-<img width="444" alt="image" src="https://user-images.githubusercontent.com/7961679/163714882-083694a0-576c-477f-a9ee-558a07196fde.png">
 ```shell
 jcmd 14652 PerfCounter.print | less
 ```
+
+<img width="444" alt="image" src="https://user-images.githubusercontent.com/7961679/163714882-083694a0-576c-477f-a9ee-558a07196fde.png">
+
 <img width="267" alt="image" src="https://user-images.githubusercontent.com/7961679/163714917-fc0b649b-66ee-498d-b63a-950bea8ae6a5.png">
