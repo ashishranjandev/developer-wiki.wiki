@@ -265,5 +265,82 @@ Thread profiling is primarily concerned with understanding what states threads a
 * Java Flight Recorder - Low Performance impact, From Version 6 gives analysis as well
 
 
+In addition to these profilers listed here, there are also application performance management products that can do Java profiling in addition to other performance- related functions.
+
+#### YourKit Profiler
+
+YourKit is able to do CPU profiling in both sampling and instrumented modes, memory profiling, and thread profiling. Other features include IDE integration, live profiling capabilities, and the ability to record and graph high- level events such as database queries, web requests, and I/O calls. Its standout feature is its powerful, automated analysis. YourKit can produce a report showing memory waste, potential I/O problems, potential memory leaks, and other hard-to-find problems.
+
+#### JProfiler
+
+JProfiler is one of the most widely used commercial profilers in the industry as of the time of this recording. It's comprehensive, full-featured, and boasts an easy-to-use interface. Like the YourKit Java profiler, it can do CPU, memory, and thread profiling, database query monitoring, and nicely integrates with all the major IDEs.
+
+#### Java VisualVM
+
+Java VisualVM is a lightweight, open-source profiler that's bundled into the JVM. It's not as comprehensive as the previously mentioned commercial offerings, but it does offer CPU, memory, and thread profiling. It's widely used as a first-level profiling tool that can be used before moving on to deeper tools if needed. Java VisualVM has plugins for Eclipse and IntelliJ.
+
+#### Java Flight Recorder
+
+The Java Flight Recorder is a profiler that was developed at Oracle to be very low overhead and therefore suitable to run in production. While other profilers use the standard JVM tools interface, Flight Recorder is directly integrated into the Oracle and OpenJDK, allowing it have a performance impact of less an 1%. Flight Recorder is a part of Java Mission Control. For users of Oracle JDK 8, Flight Recorder is free to use in development environments, but recording a production in JVM requires an Oracle license. In OpenJDK 11, Flight Recorder has been published under an open-source license and is now free to use in production as well. Flight Recorder has CPU, memory, and thread profiling capabilities. And in addition, starting from version 6, an automated analysis feature was added that will analyze your recording and provide a report with insights on things like methods that need to be optimized, memory usage, garbage collection, JVM internals, and more.
+
+### Setting up Java Flight Recorder
+
+```shell
+## For JDK 7 or 8 We have to make sure these flags are set
+java -XX:+UnlockCommercialFeatures -XX:+FlightRecorder 
+##Can be set even after startup after JDK 8 version 40
+
+## For JDK 11 UnlockCommercialFeatures is not required as it is not a commercial feature anymore
+## Using UnlockCommercialFeatures will give warning in Oracle JDK and JVM won't start in OpenJDK 11
+
+##To generated metadata for code which is not safepoint we can use
+
+java -XX:+UnlockDiagnosticVMOptions -XX:+DebugNonSafepoints
+```
+
+### 2 Modes of Java Flight Recorder
+
+* Continuous Recording
+  In continuous recording mode, the Flight Recorder engine will collect event data indefinitely.<br/>
+  When setting this up, you can specify how much data to keep in memory, in terms of size or in terms of the age of the events.<br/>
+  Then once you're in continuous recording mode, you can at any time trigger a dump of the data in memory into a file that the Flight Recorder GUI can render.<br/>
+  You can also specify that file dumps take place at regular intervals or if an event occurs like when the JVM is exiting or if the CPU is too high, for example. <br/>
+  Continuous mode gives you a great way to just have Flight Recorder running constantly in production with super-low overhead, and then get profiling data from your application when needed or if an incident is detected.<br/>
+
+* Timed Recording Mode
+
+We specify how long you want to record for. At the end of the recording period, the Flight Recorder engine will do a dump of the event data to the specified file.
+
+#### Two config files of JMC 
+* the default configuration
+  The default configuration has very low overhead because it selectively doesn't gather as much data as the profile configuration. This is a 
+  configuration used in continuous recording mode by default.
+* the profile configuration.
+  The profile configuration gathers more data; therefore, it has higher overhead than the default configuration. This is the configuration typically used in timed recording mode by default. 
+
+### Ways to start a recording
+
+```shell
+## Oracle JDK 8
+java -XX:+UnlockCommercialFeatures -XX:+FlightRecorder -XX:+UnlockDiagnosticVMOptions -XX:+DebugNonSafepoints -XX:StartFlighRecording=settings=Profile
+
+## Open JDK 11
+java -XX:+UnlockDiagnosticVMOptions -XX:+DebugNonSafepoints -XX:StartFlighRecording=settings=default,maxSize=60M,maxage=1d
+```
+
+### How to dump recording into a file
+
+* jcmd 
+```shell
+jcmd 16900 VM.check_commercial_features
+jcmd 16900 JFR.start settings=default name=MyRecording maxage=4h
+```
+* Java Mission Control
+* Trigger
+
+```shell
+## Timed Recording
+java -XX:+UnlockDiagnosticVMOptions -XX:+DebugNonSafePoints -XX:StartFlightRecording=settings=Profile,delay=30s,duration=10m,name=MyRecording,filename=/tmp/myrecording.jfr
+```
 
 
