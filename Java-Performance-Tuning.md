@@ -430,7 +430,26 @@ This is helpful as we can reduce the ProfiledCodeHeapSize as they won't be there
 Note: In Java 9 and above, if you use the old ReservedCodeCacheSize flag to manage the size of the code cache instead of using one of these newer flags, the JVM will turn off the segmented code cache feature.
 
 
+## GC
 
+Garbage collection is the mechanism by which the JVM reclaims memory on behalf of the application when it's no longer needed. 
+At a high level, it consists of 
+* finding objects that are no longer in use
+* freeing the memory associated with these objects
+* occasionally compacting the heap to prevent memory fragmentation.
+
+#### Stop the world Pause
+
+Garbage collection is the mechanism by which the JVM reclaims memory on behalf of the application when it's no longer needed. At a high level, it consists of finding objects that are no longer in use, freeing the memory associated with these objects, and occasionally compacting the heap to prevent memory fragmentation.
+* We have to avoid them as they has direct adverse effect on JVM Performance *
+
+There are four main garbage collectors available in current JVMs. 
+* They are the serial collector
+* the parallel collector, which is also known as the throughput collector
+* the Concurrent Mark Sweep collector, or CMS collector
+* the garbage first garbage collector, or G1GC. 
+
+![GC Memory Generations](https://i.stack.imgur.com/oMbgh.png)
 
 
 
