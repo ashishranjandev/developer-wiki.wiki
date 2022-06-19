@@ -449,7 +449,86 @@ There are four main garbage collectors available in current JVMs.
 * the Concurrent Mark Sweep collector, or CMS collector
 * the garbage first garbage collector, or G1GC. 
 
+Generational garbage collectors divide the heap into two areas, the young generation area and the old generation, or tenured area. The young generation itself is split into two logical areas, eden space, also known as the allocation space, and the survivor space. Finally, the survivor space is also split up into two, survivor space 0, S0, and survivor space 1, S1. Objects are created in the eden space of the young generation area, and when eden fills up, a minor garbage collection takes place.
 ![GC Memory Generations](https://i.stack.imgur.com/oMbgh.png)
 
+### Minor GC
 
+Minor GCs are optimised with the assumption that objects have a high mortality rate and are typically very fast. During the minor GC, objects are first checked to see if they're still reachable or not and then marked accordingly. Then reachable objects in eden have their age incremented and are then copied to a designated survivor space. Objects in the other survivor space also have their age incremented, and if they reach a certain threshold known as the tenured age, they get promoted to the tenured generation. But if they're under the tenured age, then they also get copied to the currently designated survivor space. Then both eden and the other survivor space are cleared, freeing the memory and compacting the space at the same time. The process is the same on the next minor GC run, but the survivor spaces switch roles, and the empty survivor space becomes the designated survivor space. Referenced objects are copied to this survivor space or tenured to the old generation, while eden and the other survivor space get cleared after the GC. And it goes back and forth from there. 
+
+### Major GC
+Eventually, the old generation also gets filled up and must be garbage collected. This is called a major, or full, garbage collection, and it usually takes up more time because the search space and number of objects is higher. This is where GC algorithms have their biggest differences. Basic collections will stop all application threads, mark the unreachable objects, free their memory, compact the heap, and then resume the application threads. Whereas more advanced collectors are able to scan for unreachable objects, even when the application threads are still running, and only pause all application threads to free the memory and compact the heap. These collectors are known as concurrent collectors, mostly concurrent collectors, or low-pause collectors e.g. G1GC and CMS.
+
+### How to choose GC
+
+Factors
+- size of the heap
+- amount of live data your application uses
+- number and speed of available processors
+- whether or not your application is an online interactive application with low pause requirements
+
+* Serial Collector
+
+It uses only one thread to process the heap, both for minor and major collections, and it'll stop all application threads while doing so.
+To enable the serial collector, use the +UseSerialGC flag.
+If your application will run on systems with only one processor or virtual processor and there are no pause time requirements.
+If you're running a lot of small JVMs on a single machine, then you should use the serial collector.
+Another use case for the serial collector is if you have a small live set of data, up to appropriate 100 MB.
+(In this case, using multiple threads to process the heap may not produce much of an advantage, especially considering the interthread communication overhead involved.)
+
+* Parallel collector
+
+For machines with multiple cores or 64-bit JVMs, the parallel collector is the default collector if you're running Java 7 or 8.
+The parallel collector uses multiple threads for minor and major collections and fully stops all application threads for both collections.
+This means that use of the parallel collector can result in long pause times of sometimes over a second, but overall, application throughput should be higher with the parallel collector than with a low-pause collector. 
+Therefore, if you're running a non-interactive batch application where overall application performance is more important than low pause times, then you should go with this collector. 
+If you're running Java 9 or later, then to enable to the parallel collector, you would set the +UseParallelGC flag. For Java 7 or 8, you shouldn't need this flag, as it's the default.
+
+* CMS collector 
+
+The CMS collector was the first concurrent collector to be introduced to the HotSpot JVM.
+As a concurrent collector, it's able to trace reachable objects and clean up unreachable ones all while live application threads are still running, allowing it achieve short GC pauses.
+However, since the GC threads run concurrently with application threads, the GC threads may compete with application threads for CPU resources. Therefore, a CPU-bound application may see a reduction in application throughput when GC threads are running.
+To use the CMS collector, pass the +UseConcMarkSweepGC flag to the JVM. However, you should note that G1GC, which is the newer JVM concurrent collector, has been pegged as the replacement for the CMS collector, and since Java 9, the CMS collector has been marked as deprecated.
+
+* G1GC - default collector in Java 9 and above
+
+It's designed for multi-processor machines with large heaps, and it tries to achieve the best balance between latency and throughput.
+We can specify a goal for the maximum pause time you would want your application to encounter, and the collector will try to meet the requirement by trying to reclaim as much space as it can within the given constraints.
+G1GC threads mark unreachable objects concurrently while the application threads are running. Good for Interactive applications.
+To enable G1GC in Java 7 or 8, set the +UseG1GC flag.
+
+* Shenandoah Collector
+
+Shenandoah is able to do both the marking and moving concurrently without stopping the application threads, bringing garbage collection closer to being a fully concurrent process.
+Shenandoah is able to achieve pause times that are on average 10 times smaller than G1GC pause times while only decreasing throughput by 10%.
+
+### How to Measure GC Performance
+
+GC Logging
+* when collections were run
+* how long they lasted
+* what the pause times were
+* how much memory was reclaimed
+* how many objects were promoted to the old generation
+
+```shell
+## Java 7 and 8
+java -XX:+PrintGCDetails -XX:+PrintGCDateStamps -Xloggc:<file-path> -XX:+UseGCLogFileRotation -XX:NumberofGCLogFiles=10 -XX:GCLogFileSize=10M
+## Java 9 and above
+java -X:log:gc:file=<file-path>:fileCount=10;fileSize=10M
+## To get addition info add *
+java -X:log:gc*:file=<file-path>:fileCount=10;fileSize=10M
+## Dynamically start GC Logging
+jcmd <pid> VM.log what=gc output=<file-path>
+```
+PrintGCDateStamps to print actual time instead of relative time
+if file path is not given the log will be printed to stdout.
+
+After Java 9 JEP:Unified JVM Logging was introduced to have same type of log output. Before Java 9 it depends on the type of Garbage Collector.
+
+### How to analyze GC Logs
+
+* Text editor
+* Specialised tools - [GCeasy.io](https://gceasy.io/) or GCViewer
 
