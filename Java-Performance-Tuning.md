@@ -532,3 +532,35 @@ After Java 9 JEP:Unified JVM Logging was introduced to have same type of log out
 * Text editor
 * Specialised tools - [GCeasy.io](https://gceasy.io/) or GCViewer
 
+### GC Tuning
+
+* Heap Size
+
+Too Small? - Too many GCs and application throughput will suffer.
+Too Large? - GC will take long time and response time will suffer. G1GC collector might help here.
+
+The size of the heap is controlled by two flags, an initial value, specified with the ms flag, and a maximum value, specified with the mx flag.
+*ADAPTIVE SIZING* If the JVM is experiencing memory pressure and observes that it's doing too much GC, it'll continually increase the heap until the memory pressure dissipates or until the heap hits its maximum size. 
+We can turn it off as well (To avoid this calculation if we are sure of size)
+-XX:-UseAdaptiveSizePolicy=false
+-Xms6g -Xmx6g (Same max and initial Heap Size)
+-XX:NewSize=1g -XX:MaxNewSize=1g (Same max and initial Size of New Generation)
+
+Heap should be 30% Occupied after a full GC.
+
+-XX:MaxGCPauseMillis=350
+
+Sets target for Maximum GC Pause Time
+
+To achieve this 
+
+Parallel Collector will 
+- Adjust size of the young and the old generation
+- Adjust size of the heap
+
+in G1GC, the MaxGCPauseMillis flag goes beyond adjusting the heap sizes 
+- to include starting background processing sooner, 
+- changing the tenuring threshold, 
+- and adjusting the number of old regions processed.
+
+G1GC's a concurrent collector. This means that some of the phases of the garbage collection process can be running concurrently with application threads. This can lead to a situation where the old generation runs out of memory while the collector's in the middle of the garbage collection process since the application is still running and is producing garbage faster than it can be cleaned. This situation is known as either a concurrent failure mode, a promotion failure, or an evacuation failure, depending on when the failure occurs. If you see a lot of these failure in the GC logs, the solution is either to increase the size of the heap, start G1 background processing earlier, or speed up GC processing by using more background threads. To perform G1 background activities more frequently, you can reduce the threshold at which a G1 cycle is triggered. This is achieved by reducing the value of the InitiatingHeapOccupancyPercent flag. This flag is set to 45 by default. This means that a GC cycle is triggered when the heap becomes 45% filled. Reducing this value means that a GC would get triggered earlier and more often. But care should be taken that the value is not set to a number that's too low, which would result in GCs happening too frequently. To increase the number of background threads, use the ConcGCThreads flag. The default value for this flag is set to the value of parallel GC threads plus 2 divided by 4. As long as you have sufficient CPU available on the machine, you can increase this value without incurring any performance penalties. If tuning the size of the heap and tuning the collector doesn't work for you, then you can try another collector. And if you still aren't getting good results, then you need to look at tuning the application code itself.
