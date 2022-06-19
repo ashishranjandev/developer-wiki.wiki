@@ -366,3 +366,71 @@ Tiered compilation is a compilation mode that was introduced in Java 7, and in t
 
 In tiered compilation, there are five execution levels. In level 0, the code is run in pure interpreted mode. In level 1, hot methods are compiled using the C1 compiler, and no further profiling is done. In level 2, hot methods are compiled using the C1 compiler, and there's some limited profiling being done. In level 3, methods are compiled using the C1 compiler with full profiling being done. And in level 4, methods are compiled using the C2 compiler. Profiling is needed for the C2 compiler to be able to infer the advanced optimizations that help it produce really high performance code. The normal path for a hot method is that it runs in level 2 interpreted mode, and then, if it meets the threshold for compilation, it's queued up for the C1 compiler and compiled at level 3 with full profiling so that it can later be moved up to the C2 compiler once it meets the requirements for level 4 execution. 
 <img width="694" alt="image" src="https://user-images.githubusercontent.com/7961679/174479764-37a64b84-138c-498e-a1e7-1b860a619433.png">
+
+
+### JIT Tuning
+
+Before Java 8
+
+```shell
+#C1 Compiler
+java -client
+#C2 Compiler
+java -server
+```
+
+After Java 8 these flags are ignored
+
+```shell
+#C1 compilation mode
+java -XX:TieredStopAtLevel=1
+#Pure C2 compilation mode - Simple Compilation Policy is used
+java -XX:-TieredCompilation
+```
+
+### What is Hot method?
+
+
+The definition of what a hot method is is quite complex and changes frequently between JDK updates. So again, I'm going to present to you a simplified version of it. 
+The definition is primarily based on the value of two counters
+* The method invocation counter. 
+The method invocation counter simply counts the number of times the method has been called.
+* The backedge counter
+While the backedge counter counts the number of times any loops in the method have branched back.
+This branchback count is effectively the number of times a loop has completed execution, either because it reached the end of the loop itself or because it executed a branching statement like continue.
+
+In tiered compilation mode, for an interpreted method to get selected for compilation by the C1 compiler in level 3, the following conditions must be met. The invocation count either has to be higher than the Tier3InvocationThreshold, or the invocation counts must be higher than the minimum invocation threshold, and the sum of the invocation count and backedge count is higher than the Tier3CompileThreshold. By default, the Tier2InvocationThreshold is set to 200, and the Tier3CompileThreshold is set to 2,000. For a method running in level 3 to be selected for level 4, which is the C2 compiler, the same condition has to be met, but with higher thresholds. Here, the Tier4InvocationThreshold is set by default to 5,000, and the Tier4CompileThreshold is set to 15,000. 
+
+```shell
+## Lowering Thresholds
+java -XX:Tier4InvocationThreshold=4000 -XX:Tier4CompileThreshold=10000
+
+java -XX:-TieredCompilation -XX:CompileThreshold=1000
+```
+
+Advantages of lowering Thresholds
+* Methods gets compiled earlier
+* "Warm" Method gets compiled
+
+### Code Cache
+
+The code cache is an area of native memory where compiled code is stored for future execution. If the code cache gets filled up, normal compilations will be done, and hot methods may continue to run in the slower interpreted or C1 compiled mode. This should really happen though, as Java 8 typically reserves 50 MB for the code cache when tiered compilation is off and 250 MB if tiered compilation is on. This should be more than enough for most applications. However, if a Java application does run out of code cache space, the JVM will print out a warning message that you can go back into your logs or command prompt to examine. 
+
+Increasing Code Cache
+```shell
+java -XX:ReservedCodeCacheSize=<N>
+```
+
+In Java 9 and above, the code cache has been segmented into 3 areas
+* an area for JVM internal non-method code - NonNMethodCodeHeapSize
+* an area for code that's being profiled - ProfiledCodeHeapSize
+* an area for fully optimized non-profiled code - NonProfiledCodeHeapSize
+
+This is helpful as we can reduce the ProfiledCodeHeapSize as they won't be there for long and we don't need to touch NonNMethodCodeHeapSize.
+Note: In Java 9 and above, if you use the old ReservedCodeCacheSize flag to manage the size of the code cache instead of using one of these newer flags, the JVM will turn off the segmented code cache feature.
+
+
+
+
+
+
