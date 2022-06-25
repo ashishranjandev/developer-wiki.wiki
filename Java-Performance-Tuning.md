@@ -563,4 +563,19 @@ in G1GC, the MaxGCPauseMillis flag goes beyond adjusting the heap sizes
 - changing the tenuring threshold, 
 - and adjusting the number of old regions processed.
 
-G1GC's a concurrent collector. This means that some of the phases of the garbage collection process can be running concurrently with application threads. This can lead to a situation where the old generation runs out of memory while the collector's in the middle of the garbage collection process since the application is still running and is producing garbage faster than it can be cleaned. This situation is known as either a concurrent failure mode, a promotion failure, or an evacuation failure, depending on when the failure occurs. If you see a lot of these failure in the GC logs, the solution is either to increase the size of the heap, start G1 background processing earlier, or speed up GC processing by using more background threads. To perform G1 background activities more frequently, you can reduce the threshold at which a G1 cycle is triggered. This is achieved by reducing the value of the InitiatingHeapOccupancyPercent flag. This flag is set to 45 by default. This means that a GC cycle is triggered when the heap becomes 45% filled. Reducing this value means that a GC would get triggered earlier and more often. But care should be taken that the value is not set to a number that's too low, which would result in GCs happening too frequently. To increase the number of background threads, use the ConcGCThreads flag. The default value for this flag is set to the value of parallel GC threads plus 2 divided by 4. As long as you have sufficient CPU available on the machine, you can increase this value without incurring any performance penalties. If tuning the size of the heap and tuning the collector doesn't work for you, then you can try another collector. And if you still aren't getting good results, then you need to look at tuning the application code itself.
+#### GC Failure
+
+G1GC's a concurrent collector. This means that some of the phases of the garbage collection process can be running concurrently with application threads. This can lead to a situation where the <b>old generation runs out of memory while the collector's in the middle of the garbage collection process</b> since the application is still running and is producing garbage faster than it can be cleaned. This situation is known as either a concurrent failure mode, a promotion failure, or an evacuation failure, depending on when the failure occurs. 
+
+If you see a lot of these failure in the GC logs, the solution is either 
+- increase the size of the heap
+- start G1 background processing earlier
+To perform G1 background activities more frequently -> reduce the threshold at which a G1 cycle is triggered. 
+This is achieved by reducing the value of the InitiatingHeapOccupancyPercent flag. This flag is set to 45 by default. This means that a GC cycle is triggered when the heap becomes 45% filled. Reducing this value means that a GC would get triggered earlier and more often. But care should be taken that the value is not set to a number that's too low, which would result in GCs happening too frequently. 
+
+- speed up GC processing by using more background threads. 
+To increase the number of background threads -> use the ConcGCThreads flag. The default value for this flag is set to the value of parallel GC threads plus 2 divided by 4. As long as you have sufficient CPU available on the machine, you can increase this value without incurring any performance penalties. 
+
+If tuning the size of the heap and tuning the collector doesn't work for you, then you can try another collector. And if you still aren't getting good results, then you need to look at tuning the application code itself.
+
+
