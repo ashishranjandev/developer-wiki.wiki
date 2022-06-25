@@ -584,3 +584,124 @@ If tuning the size of the heap and tuning the collector doesn't work for you, th
 When the size of the input is small, the performance difference between a O(log(n)), O(n), and even a O(n log(n)) algorithm is not so big.
 At those small sizes, if the O(n) algorithm is simpler to implement, it may make more sense to use the simpler algorithm instead of the more complex algorithm. Some of the Java API implementations like Arrays.sort or HashMap nodes take this approach. 
 **If the number of items is less than a particular threshold, for example, 8 items, then a simpler algorithm with a higher time complexity is used**. But if the number of items is bigger than the threshold, then a more complex algorithm with a lower time complexity is used. 
+
+
+## Saving Memory
+
+Benefits of Saving Memory
+
+* Reduce GC Activity
+* More of the application's instructions and data are able to fit in RAM and in the CPU caches, allowing it to run faster. 
+* The less data a CPU has to move around in memory, the faster it can perform. 
+* Having a smaller memory footprint allows you to make better use of your hardware and can result in monetary savings.
+
+In Java, we have primitive types and object types.
+All eight primitive types have set sizes.
+
+Size of Objects is expressed in 3 ways
+
+* shallow size
+The shallow size of an object is the size of the object itself. If the object has references to other objects, the size of the other objects are not included in the calculation, just the size of the references.
+
+* the deep size
+Whereas the deep size of the object includes both the size of the object and the size of all referenced objects.
+
+* retained size
+The retained size is the same as the deep size with the notable exception that if a referenced object is shared with other objects, then its size is excluded from the calculation. 
+
+To get the shallow size of an object, you would need to add up the size of the object header with the size of the fields. In a 64-bit HotSpot JVM, the object header is 12 bytes, and then each field is sized according to it type. If the field is a reference to another object, then the reference is either 4 bytes if the heap is 32 GB or lower, or 8 bytes is the heap is greater than 32 GB.
+
+<img width="705" alt="image" src="https://user-images.githubusercontent.com/7961679/175778928-c1ee4cbd-51d5-47b6-ad5e-892a0aafff65.png">
+
+
+Java types are aligned into 8-byte segments in memory; therefore both ClassA and ClassB on your screen will take up 16 bytes of memory. Even though ClassA only has an object header of 12 bytes, these 12 bytes will require two 8-byte segments.
+
+<img width="931" alt="image" src="https://user-images.githubusercontent.com/7961679/175778950-525961f0-982e-49e5-a1e4-47a40c9e23b8.png">
+
+The remaining unused 4 bytes from the second segment will be filled up with padding. In ClassB, the remaining 4 bytes are used up by the integer. If we add a second field to ClassB, let's say a string, its shallow size goes up to 24 bytes, due to the 4-byte object reference plus the padding to make up the rest of the 8-byte segment. 
+
+### Reducing Object Size
+
+* reduce object size is to get rid of fields you're not using
+* correctly sizing the data type to the range of values that it'll actually hold
+ If you have a field that represents a person's age, then instead of using an integer to represent the age, you could use a short instead.
+ If you have a variable that encodes the state of a process in which there are 12 possible states, you can also replace that integer with a byte value.
+if you need a date with only a year, month, and day, you can choose to go with a Java Date or LocalDate objects, which are 24 bytes and 32 bytes in size respectively, or you can simply use a long to represent the number of seconds or milliseconds.
+The primary benefit of the BigDecimal class is that it helps you solve rounding issues when dealing with floating-point numbers. However, BigDecimal objects are 32 bytes in shallow size alone.If your application does not require absolute precision on floating-point numbers, then you can use 4-byte floats or 8-byte doubles and then use the Math.round method when needed.
+Instead of representing them with Booleans, which take up a byte each, you can represent them with a BitSet, in which each Boolean takes up only a bit. You can then use the BitSet's get, set, clear, and flip methods to read and manipulate the bits.
+**Prefer primitives over Objects**
+When to use Objects over Primitives?
+- When collection class is used [Alternative Collection library like FastUtil or Trove]
+- When a variable can have a valid unset state [use sentinel value like -1 to indicate the filed is not set]
+
+
+
+(Keep in mind that there are always tradeoffs when it comes to performance optimization. The tradeoffs could be between memory and CPU utilization or between performance and usability)
+
+### Avoid Creating Unnecessary Objects
+
+When a method returns empty result ?
+
+- Either return null or
+
+- return Collections.emptyList
+The added benefit of using Collections.emptyList, emptyMap, or emptySet is that the returned Collections object is immutable, which prevents the calling class from modifying our static returned value.
+
+- Set Initial Capacity
+you should set the initial capacity of the list or map via the appropriate constructor. If instead you use the default constructor, the list or map will allocate enough contiguous memory for a backing array of 10, in the case of the list, and 16, in the case of the map. And since you only plan on using one of the slots, you end up wasting 36 or 60 bytes per singleton collection.
+
+#### Interner
+
+Let's say you're reading a million instances of a ClassA object into memory, either from a stream or database, and one of the fields of the object is a reference to a ClassB object, which also read from the stream or DB.
+The naïve method would be to instantiate a ClassB instance for each ClassA instance you create. But if there are only about 30 unique ClassB in your data source, then you've created thousands of duplicate ClassB objects when you only needed 30.
+
+One of the ways to combat this duplication is to use an interner. Interning is a method of storing only one copy of a distinct object.
+Within interning, objects are compared using their equals method, and when an object is found to be equal to another, one of the objects is discarded, effectively deduplicating the object. **Only to be used for an Immutable Class**.
+Guava and Triava has Thread-safe implementations for this based on Concurrent HashMaps.
+
+#### Lazy Initialisation
+
+Lazy initialization is a tactic of delaying the creation of an expensive object until the first time it's needed.
+
+This means that if the object is never needed, then you can avoid the creation of the object and not incur the cost that comes with it. Let's use a Session object as an example. It has two methods, one that uses a Connection object and one that doesn't. If the majority of the time the users of the application create a Session object they call the do Something method and only call the writeSomething method 10% of the time, then in 90% of the cases, you're creating an unused object and an expensive one at that. The solution is to lazily initialize the connection object.
+
+#### Managing Strings
+
+String duplication is a situation where multiple string references point to different instances of strings on the heap, even though the contents of those strings are the same.
+since strings are immutable, it would be preferable to have only one canonical version of the string object in the heap and just have multiple pointers to that one instance. This can be achieved by interning. To interns strings, we can use the String.intern method that's provided by the JDK.
+
+##### String Pool
+
+To implement this, the JDK maintains a string pool, which is actually a fixed-capacity HashMap with each bucket containing a list of strings with same hashcode. A fixed-capacity HashMap means that unlike regular HashMaps, the number of buckets doesn't grow as the HashMap gets filled. Once the number of buckets is set, it doesn't change.
+
+This means that as more and more entries are added to the HashMap, the list of strings per bucket grows larger and larger. Therefore, if the number of buckets is set to a small size, then the LinkedList of buckets per string could potentially be very long, and data access performance could suffer.
+The larger the table, the better the performance of the String.intern method.
+To view the default size of the string table
+```shell
+java -XX:+PrintFlagsFinal -version | grep StringTableSize
+## Increase the size by setting the StringTableSize option to a value of your choosing. 
+java -XX:StringTableSize=1000013
+```
+** Java automatically interns and stores in the string pool all string literals and string valued constant expressions. **
+
+As each bucket uses 4 bytes on most JVMs, for every increase of a thousand, you would be using up 4 KB, which may not be a bad price to pay for the performance increase.
+
+
+In Java 8u20, the string deduplication feature was added to the G1 garbage collector. 
+The string deduplication feature uses a deduplication thread to analyze all strings that have been moved between heap regions and that meet a certain object threshold. The deduplication thread uses the hashcode of the string, the equals method, and a deduplication hash table to see if a particular string needs to be deduplicated. If so, it then replaces the string reference with a reference to the stored version, which frees up the string to be garbage collected.
+As this process can be expensive, it only tends to run when there are available CPU cycles. To enable string deduplication, ensure that you're using the G1GC collector and then set the UseStringDeduplication option.
+```shell
+java +XX:+UseStringDeduplication
+## To view results
+-XX:+PrintStringDeduplicationStatistics 
+-Xlog:stringdedup*=debug ##Java 9
+```
+##### Compact Strings [Java 9]
+
+In previous versions of Java, strings stored characters in a backing array that uses 2 bytes for each character. This is to ensure that Java can support UTF-16 characters. However, there are many applications that only deal with Latin-1 characters and can be stored in 1-byte character arrays instead. This is what the Compact Strings feature does. It switches the internal representation of Java strings so that 1-byte arrays are used if the string only contains Latin-1 characters, and 2-byte arrays are used if it contains UTF-16 characters.
+
+Other string feature introduced in Java 9 is the moving of the string pool for interned strings into the class data sharing archives. This means that multiple JVMs running on the same machine will now use the same string pool, which could result in some memory savings.
+
+
+
+
