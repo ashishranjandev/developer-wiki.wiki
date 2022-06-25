@@ -565,7 +565,7 @@ in G1GC, the MaxGCPauseMillis flag goes beyond adjusting the heap sizes
 
 #### GC Failure
 
-G1GC's a concurrent collector. This means that some of the phases of the garbage collection process can be running concurrently with application threads. This can lead to a situation where the <b>old generation runs out of memory while the collector's in the middle of the garbage collection process</b> since the application is still running and is producing garbage faster than it can be cleaned. This situation is known as either a concurrent failure mode, a promotion failure, or an evacuation failure, depending on when the failure occurs. 
+G1GC's a concurrent collector. This means that some of the phases of the garbage collection process can be running concurrently with application threads. This can lead to a situation where the **old generation runs out of memory while the collector's in the middle of the garbage collection process** since the application is still running and is producing garbage faster than it can be cleaned. This situation is known as either a concurrent failure mode, a promotion failure, or an evacuation failure, depending on when the failure occurs. 
 
 If you see a lot of these failure in the GC logs, the solution is either 
 - increase the size of the heap
@@ -579,3 +579,8 @@ To increase the number of background threads -> use the ConcGCThreads flag. The 
 If tuning the size of the heap and tuning the collector doesn't work for you, then you can try another collector. And if you still aren't getting good results, then you need to look at tuning the application code itself.
 
 
+## Algorithm Efficiency
+
+When the size of the input is small, the performance difference between a O(log(n)), O(n), and even a O(n log(n)) algorithm is not so big.
+At those small sizes, if the O(n) algorithm is simpler to implement, it may make more sense to use the simpler algorithm instead of the more complex algorithm. Some of the Java API implementations like Arrays.sort or HashMap nodes take this approach. 
+**If the number of items is less than a particular threshold, for example, 8 items, then a simpler algorithm with a higher time complexity is used**. But if the number of items is bigger than the threshold, then a more complex algorithm with a lower time complexity is used. 
