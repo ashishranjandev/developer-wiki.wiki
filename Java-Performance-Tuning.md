@@ -859,6 +859,36 @@ The CopyOnWriteArrayList ensures thread safety by creating a copy of the unalign
 #### ConcurrentLinkedQueue
 The ConcurrentLinkedQueue uses a nonblocking compare-and-swap operation for adding and removing items from the collection. It also implements the iterable interface so that you can loop over its contents with the enhanced for loop.
 
+### Avoiding Synchronization
+
+#### Volatile
+
+* Applying the volatile keyword to a field lets the compiler in the Java Runtime know that this variable is shared.
+* Compiler: this means that it should not reorder operations that surround this variable.
+* Runtime: this means that volatile variables are not cached in registers or processor caches. Instead, they're written directly to and read from memory.
+* When a thread writes to a volatile variable, all variables visible to that thread are also flushed from cache to main memory. The effect of all this is that when you have a volatile variable, updates from one thread are predictably propagated to other threads.
+
+Usage:
+* The most common usage of volatile variables is as a completion, interruption, or status flag. 
+* However, the use of volatile can extend to any situation where updates are being done by only one thread and you have one or more reader threads.
+* You can also use volatiles if you have multiple writer threads but writes to the variable do not depend on its current value, which means that the writer threads are just publishing their results.
+
+#### Immutable Objects
+
+Immutable objects are objects which, once constructed, their state cannot be changed. That means that data corruption cannot happen, hence synchronization is not needed. Therefore, the more you use immutable classes when writing concurrent code, the less synchronization and locking that's needed.
+
+#### No Sharing
+
+The last workaround for synchronization that I'll discuss is not sharing at all. Instead of sharing an object amongst threads, you can have each thread have their own copy using the ThreadLocal class.
+
+#### Concurrent Collections
+
+However, there are instances where you've completely parallelized your workload, each worker has its own resources, and nothing is shared. But at the end of the task, you need to gather all the results back together to pass back to the user or to pass on to the next stage of the process.
+Aside from concurrent collections, one of the ways you can do this is to use a ConcurrentQueue implementation.
+
+##### Blocking and non-blocking queues
+There are two variations of these, a set of queues that are non-blocking and set that are. 
+The utility of the blocking versions is when you want the consuming thread to wait for a period of time for a message to arrive in the queue or if you want to control the growth rate of the queue.
 
 
 
