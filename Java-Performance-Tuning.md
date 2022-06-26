@@ -702,6 +702,164 @@ In previous versions of Java, strings stored characters in a backing array that 
 
 Other string feature introduced in Java 9 is the moving of the string pool for interned strings into the class data sharing archives. This means that multiple JVMs running on the same machine will now use the same string pool, which could result in some memory savings.
 
+### Avoid Keeping Objects Around for Longer Than Needed
+
+#### Local Scope Optimization
+It's important to know how an object will be used and move it to the lowest object scope possible.
+
+Objects that are created and referenced in a method and that are not allowed to escape from the method have a lifespan that only lasts as long as the method is executing. 
+Whereas objects that are referenced from instance variables will continue to exist as long as the instance exists. 
+While objects that are referenced from static variables will exist for as long as the application is running.
+
+Advantages of Local Scope Optimization
+* There's another benefit to moving objects into local scope, and that is that objects that are completely local to a method can be optimized by the JIT compiler.
+* Escape analysis - if all the necessary conditions are met, the compiler will deconstruct the objects into its fields and put the fields on the stack instead of the heap, which has significant performance benefits. 
+
+
+The other guidance concerning not keeping objects around for longer than needed comes in situations where you add items to a long list collection like a map or a list.
+
+#### Using weak or soft references
+
+For every request to your application you add an item to the collection but don't remove the item when the request is done, then the item will live in the heap for longer than needed and will never get garbage collected, as long as there's a strong reference to it. This is actually a type of memory leak, and it can easily occur if you have a poorly implemented cache.
+
+#### ThreadPoolExecutor Optimization
+
+One of the key considerations when it comes to configuring a ThreadPoolExecutor is the size of the pool. This is important because if the pool size is too small, then you may not be taking full advantage of your hardware to achieve the best possible performance.
+
+
+Setting the pool size to a value that's too high can have a negative important on performance. Reasons:
+
+* higher the number of threads in a system, the more time the CPU has to devote to scheduling threads instead of just running them. 
+* switching from one thread to another involves saving the outgoing thread's context and restoring the incoming thread's context, which is an expensive process.
+* context switching leads to invalidating caches and data locality that was built up for the previously running thread.
+
+two common approaches for determining the optimal pool size:
+* One approach is to follow a formulaic model based on the number of available CPU cores, the target CPU utilization, and the characteristics of the task that's being performed.
+
+Number of threads = Number of Available Cores * Desired CPU Utilisation * (1 + Wait time / Service time)
+
+This means that if you have a compute- intensive task, that is a task that's CPU bound and has virtually zero wait time and you'd like to optimize for 100% CPU utilization, you should set your thread pool size to the number of CPU cores. 
+
+For mixed or I/O-intensive workloads, you would need to determine the average wait-to-compute ratio. If the wait to compute ratio is 75 to 25 and you're targeting 100% CPU utilization, then the number of threads to be set to the number of cores multiplied by 4.
+
+Some of the factors other than CPU that can affect thread pool sizing are memory, file or socket handles, and database connections.
+
+
+* experimental approach - where the system is put on the load and different thread pool size values are benchmarked until the optimal size is found.
+With the experimental approach, you would subject the application to the volume and types of traffic you expect to handle and then vary the thread pool sizes while monitoring system performance and thread pool characteristic such as the number of busy and idle threads and the length of the work queue. After enough iterations, the optimal thread pool size should emerge. 
+
+Recommendations
+* Regardless of which approach you decide to use for thread pool sizing, for important thread pools, it's still beneficial to monitor thread pool behavior. Also, due to the nature of thread pool sizing, a best practice for doing so is not to hardcode the thread sizes into your code, but instead to make it configurable using some configuration method like a config file or to dynamically calculate it based on the Runtime.availableProcessors method.
+* Another recommendation is that for a task that has both CPU- and I/O-bound components, if it can be cleanly and efficiently done, it might be beneficial to split the task and use different thread pools that can be individually sized and tweaked.
+* if you have multiple thread pools in your application, focus first on tuning your core or critical thread pools like your service or data layer thread pools before tuning auxiliary thread pools for functions like logging.
+
+
+When creating a ThreadPoolExecutor instance in Java, you configure the executor with a corePoolSize, a maximumPoolSize, a keepAliveTime, and working queue instance. 
+The corePoolSize is the number of worker threads that will kept in the pool for executing tasks. 
+When tasks arrive in the pool, they're queued and then picked up by an idle worker thread. If all the threads are busy, then the task stays in the queue. 
+
+There are three different types of queues:
+
+* unbounded queues
+When an unbounded queue is used in an executor, the pool size never changes. As the queue grows, the latency of your application grows as tasks in the back of the queue must wait for all preceding tasks to be executed first. And if your clients are throwing requests faster than the server can handle, you will run the risk of exhausting the resources of your server.
+
+* bounded queues 
+when the queue is full, the thread pool adds a new working for handling tasks up until a maximum number of worker threads, and afterwards, it starts rejecting requests. For many server applications, a best practice is to correctly size your pool, use a bounded queue with a limit that's relatively small but just large enough to handle bursts of requests, and to set the core and max number of workers to the same size or the core pool size to the bottom range of your optimal size calculation and the max pool size to the top range.
+
+* synchronous queues.
+
+
+** Note: One last thing to mention is the choice of queue implementation. The typical first-in, first-out bounding queues like LinkedBlockingQueue and ArrayBlockingQueue cause tests to be started in the order in which they were received. If you have some tests that are more important than others, you can instead use a PriorityBlockingQueue, which will order tasks by priority. **
+
+
+### The ForkJoinPool
+
+Introduced in Java 7, the ForkJoinPool is an executor service implementation that's designed for tasks that need to be split up into smaller chunks which can then be executed in parallel. 
+
+The ForkJoinPool uses the paradigm of recursion to accomplish the splitting and merging.
+* Fork Phase: If a task is larger than a certain threshold, it gets split over and over again until it's under the threshold, at which point, it actually gets executed by one of the threads in the thread pool. This is the fork phase.
+
+* Join Phase: Tasks that get split into subtasks are suspended until their subtasks are completed. When the subtasks are completed, the results are merged in the join phase to form the final result.
+
+If the task size is above the threshold, we're creating two new instances of the recursive tasks and calling fork on each. This places the task in the queue, where it'll wait to be picked up by a free worker thread. Next, I have the join statements, which tell the task to wait if necessary for the results of the task. When the task is below the threshold, then it gets executed directly and the results get returns to the caller, which is either the waiting parent task or the client itself.
+
+The advantage of the ForkJoinPool is that with its unique recursive model, it can handle a large amount of tasks with very few threads. **The Java 8 parallel streams feature uses the ForkJoinPool under the hood to parallelize operations and collections.**
+
+#### Reducing Lock Contention
+
+** Locks are not bad. Lock Contention is **
+In Java, locks are used to protect shared state from data corruption when being accessed by multiple threads. When a thread obtains an exclusive lock, other threads trying to obtain the same lock must wait until the owning thread releases the lock. 
+
+The blocked thread can either wait for the lock to be released by
+* spin-waiting, that is repeatedly trying to acquire the lock until it succeeds. 
+If the wait time is short, spin-waiting might be more efficient than getting suspended, as it avoids the cost of context switching.
+* OS Suspension - 
+ With longer wait times, suspension by OS is preferable.
+
+Disadvantages
+
+* Low scalabiliity
+* Context Switches which hurt performance
+
+Locks
+* Fat Lock
+* Thin lock
+
+Reduce the Lock Contention
+
+* Reduce the duration for which lock is held
+Reducing the duration for which a lock is held is simply a matter of reducing the size of the critical block to the point where only the shared data access is protected.
+Techniques for reducing the demand for a lock:
+ - Lock splitting takes a single lock that's guarding different independent shared state variables and splits it into multiple locks for each variable. This diffuses the demand on the lock and results in each lock getting requested less frequently.
+ - use of the ReadWriteLock
+   If a collection on a data structure is written to infrequently, for example, when it's initialized and when there are updates, but reads happen at a high frequency, then a ReadWriteLock is ideal for reducing lock contention. Instead of having a single lock to protect some shared state, the ReadWriteLock gives you two locks, the read lock and the write lock. Multiple reader threads can hold the read lock and run simultaneously as long as there's no writer thread holding the write lock. As soon as a writer thread obtains the write lock, the reader threads are blocked. With the write lock, only one writer thread can hold the write lock at a time.
+ - Lock striping
+   Lock striping, like lock splitting, reduces the granularity at which a lock is applied. Lock striping is applicable when we have a variable size collection of independent objects. you partition your data into groups then have a lock for each group instead of a lock for the whole object. This is the approach used by some versions of concurrent HashMap to allow concurrent writes to a single map. As long as each write is updating a bucket guarded by a different lock, then there's no lock contention and they can operation concurrently.
+
+
+* reducing the frequency at which the lock is requested
+
+* replacing locks with other mechanisms that allow for greater concurrency. 
+
+
+### Atomic Variables and Concurrent Collections
+
+If you only need to synchronize access to a single variable, then instead of using a lock, you should use an atomic variable instead. 
+Java provides the AtomicBoolean, AtomicInteger and AtomicIntegerArray, AtomicLong and AtomicLongArray, and the AtomicReference and AtomicReferenceArray classes. 
+* Objects of these classes allow you to set their values atomically, and in the case of AtomicInteger and AtomicLong, perform simple arithmetic operations such as incrementAndGet, decrementAndGet, and getAndAdd that can be done atomically. 
+* The significance of these operations being atomic is that because they can happen in one step, write interference, which leads to data corruption, cannot occur. 
+* Therefore, when atomic variables are used to synchronize access to shared state, locking and the cost associated with threads being blocked are eliminated.  Atomic variables generally outperform lock- based synchronization, and often by a lot.
+* The implementation of atomic variables relies on hardware support. Atomic variables used the atomic compare- and-swap instruction that's been provided by most modern CPUs since 2013. If the compare-and-swap instruction is not available, then the operating system may fall back to a lightweight locking mechanism like spin locking. 
+
+**  it's advisable to replace synchronized access to a single variable with the atomic variance of the variable. **
+
+##### Even Faster Atomic Operations
+
+The LongAdder is internally composed of cells that each contain a variant of AtomicLong. If a thread tries to update the value of a LongAdder while another thread is currently executing the compareAndSet operation, instead of waiting the thread selects another cell to add its value to. The effect of this is that under high contention, writes are spread across various cells, which reduces the contention and increases throughput. To get the total value of the LongAdder, the values of all the cells are collected and added up.
+
+All adder and accumulator implementations in Java are inheriting from an interesting base-class called Striped64. Instead of using just one value to maintain the current state, this class uses an array of states to distribute the contention to different memory locations.
+We expect dynamic striping to improve the overall performance. However, the way the JVM allocates these states may have a counterproductive effect.
+
+To be more specific, the JVM may allocate those states near each other in the heap. This means that a few states can reside in the same CPU cache line. Therefore, updating one memory location may cause a cache miss to its nearby states. This phenomenon, known as false sharing, will hurt the performance.
+
+To prevent false sharing. the Striped64 implementation adds enough padding around each state to make sure that each state resides in its own cache line:
+<img width="708" alt="image" src="https://user-images.githubusercontent.com/7961679/175814814-1f53ef04-20ed-4f1a-be6a-a63ca7d593e6.png">
+
+
+
+
+#### Concurrent HashMaps
+
+The ConcurrentHashMap is a thread-safe version of the HashMap data structure that supports high concurrent updates and fully concurrent retrievals. Earlier implementations of the ConcurrentHashMap uses lock striping to enable high concurrency. As a result, they provided much better performance and scalability than a Collections.synchronizedMap or a hashtable, which both used a single lock to guard the entire object. In the current OpenJDK implementation of ConcurrentHashMap, these locks have been dropped in favor of compare-and-swap operations and volatile puts and gets with locking limited to just the node level. As a result, current implementations have even greater performance and scalability characteristics. ConcurrentHashMaps are a drop-in replacement for synchronized maps.
+
+#### CopyOnWriteArrayList
+
+The CopyOnWriteArrayList ensures thread safety by creating a copy of the unaligned array any time a mutative operation like add, set, or remove takes place. This guarantees that for threads that are currently iterating through the ArrayList, the array object they're iterating won't change out under them. The alternative to this would be to use a synchronized list, which places the lock on the list in order to ensure stable iteration, but with the CopyOnWriteArrayList, no locking is needed. When a new reader thread comes in, it gets an iterator that points to the current state of the underlying array. Any subsequent additions, removals, or updates will not be visible to it. The result of this model is that the CopyOnWriteArrayList is highly inefficient if there are lots updates to the list or when the list is very large. But if there are very few updates and list traversal operations vastly outnumber update operations, the CopyOnWriteArrayList can be more efficient than a synchronized list. 
+
+#### ConcurrentLinkedQueue
+The ConcurrentLinkedQueue uses a nonblocking compare-and-swap operation for adding and removing items from the collection. It also implements the iterable interface so that you can loop over its contents with the enhanced for loop.
+
+
 
 
 
