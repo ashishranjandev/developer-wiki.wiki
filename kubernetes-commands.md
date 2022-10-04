@@ -347,4 +347,16 @@ kubectl api-resources --api-group=extensions # All resources in the "extensions"
 ```shell
 ## Scaling - Changing replica count
 kubectl scale --replicas=1 deployment/mgmntservice
+
+## Get Node Resource Utilisation
+kubectl top node aks-default-35065435-vmss00007b
+
+## Get Heap Dump
+kubectl exec -it bookingservice-6b4bc957f4-6hvh7 bash
+
+cd /tmp
+
+jmap -dump:live,format=b,file=application_heap_dump.bin 1
+
+kubectl cp bookingservice-6b4bc957f4-6hvh7:/tmp/application_heap_dump.bin /Users/ashishranjan/Documents/projects/tmp
 ```
