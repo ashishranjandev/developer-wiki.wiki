@@ -340,3 +340,11 @@ kubectl api-resources --api-group=extensions # All resources in the "extensions"
 | -o=name	| Print only the resource name and nothing else |
 | -o=wide	| Output in the plain-text format with any additional information, and for pods, the node name is included |
 | -o=yaml	| Output a YAML formatted API object |
+
+
+### Useful quick commands
+
+```shell
+## Scaling - Changing replica count
+kubectl scale --replicas=1 deployment/mgmntservice
+```
