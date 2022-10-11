@@ -360,3 +360,15 @@ jmap -dump:live,format=b,file=application_heap_dump.bin 1
 
 kubectl cp bookingservice-6b4bc957f4-6hvh7:/tmp/application_heap_dump.bin /Users/ashishranjan/Documents/projects/tmp
 ```
+
+### Debugging Connections
+
+More here: https://medium.com/@shambhand2020/create-the-various-debug-or-test-pod-inside-kubernetes-cluster-e4862c767b96
+
+```shell
+kubectl run -it --tty --rm debug --image=alpine --restart=Never -- sh -n <namespace>
+apk add curl
+apk update && apk add busybox-extras
+apk update && apk add bind-tools
+
+```
