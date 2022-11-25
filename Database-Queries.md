@@ -10,9 +10,10 @@ ORDER BY count(updated_at) DESC -- this line changed!
 Group by weekly
 
 ```sql
-SELECT date_trunc('week', author_date::date) AS weekly,
-       COUNT(author_email)           
-FROM commits
+SELECT 'Week Starting from ' || substring(subz.weekly from 1 for 10) as week_name, subz.weekly_count from (
+SELECT to_char(date_trunc('week', created_date_time::date), 'YYYY/MM/DD')  AS weekly,
+       COUNT(1) as weekly_count          
+FROM table_name where col_name = 'Successful update of password' 
 GROUP BY weekly
-ORDER BY weekly;
+ORDER BY weekly) as subz;
 ```
