@@ -37,3 +37,9 @@ books.stream().collect(
       Collectors.toMap(Book::getReleaseYear, Function.identity()));
 
 ```
+
+Get a Mapping of Item and Count
+```java
+Map<String, Long> counted = list.stream()
+            .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+```
