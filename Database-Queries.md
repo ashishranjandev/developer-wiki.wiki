@@ -17,3 +17,8 @@ FROM table_name where col_name = 'Successful update of password'
 GROUP BY weekly
 ORDER BY weekly) as subz;
 ```
+CAST Date
+
+```sql
+TO_CHAR(timestamp_column, 'DD/MM/YYYY') as submission_date
+```
