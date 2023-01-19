@@ -30,3 +30,29 @@ Splunk query to create table from DB
 | table dateStr total Pending Approved Rejected Cancelled Expired Percent
 
 ```
+
+Making Table from Database - By Logging them in certail way
+
+```
+index=index_name sourcetype = kube:container:servicename "Active directory get username failed with : for user: " OR
+"Active directory get username failed with : Multiple accounts of same type linked to person" OR 
+"Active directory get username failed with : Account is disabled" OR
+"Active directory get username is Successful" | stats count(_raw) as total_account_calls | appendcols[search index=iamapi_prod sourcetype = kube:container:empvalidation "Active directory get username failed with : for user: "|stats count(_raw) as account_not_found]| appendcols[search index=iamapi_prod sourcetype = kube:container:empvalidation "Active directory get username failed with : Account is disabled"|stats count(_raw) as disabled_accounts] | appendcols[search index=iamapi_prod sourcetype = kube:container:empvalidation "Active directory get username is Successful"|stats count(_raw) as success] | appendcols[search index=iamapi_prod sourcetype = kube:container:empvalidation "Active directory get username failed with : Multiple accounts of same type linked to person"|stats count(_raw) as multiple_accounts]| eval successRate=((success/total_account_calls)*100)."%", failureRate=(((total_account_calls - success)/total_account_calls)*100)."%"
+
+```
+
+
+Making Pie Chart in Splunk
+
+```
+index=index_name sourcetype = kube:container:servicename "Password Reset Successfully via "
+| eval word=if(like(_raw,"%Password Reset Successfully via Mobile_OTP%"), "SMS", if(like(_raw,"%Password Reset Successfully via NI_DOB_Pin%"), "NI-DOB-PIN", if(like(_raw,"%Password Reset Successfully via Magic_Code%"), "MAGIC CODE", "")))
+| stats count by word
+
+
+index=index_name sourcetype = kube:container:servicename "Active directory get username failed with : for user: " OR
+"Active directory get username failed with : Multiple accounts of same type linked to person" OR 
+"Active directory get username failed with : Account is disabled" OR
+"Active directory get username is Successful" | eval word=if(like(_raw,"%Active directory get username is Successful%"), "SUCCESSFUL" , if(like(_raw,"%Active directory get username failed with : Account is disabled%"), "DISABLED ACCOUNT" , if(like(_raw,"%Active directory get username failed with : Account is disabled%"), "DISABLED ACCOUNT" , if(like(_raw,"%Active directory get username failed with : for user: %"), "NOT FOUND" , if(like(_raw,"%Active directory get username failed with : Multiple accounts of same type linked to person%"), "MULTIPLE ACCOUNTS" , "")))))
+| stats count by word
+```
