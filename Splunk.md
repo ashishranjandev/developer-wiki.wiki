@@ -65,5 +65,5 @@ Account created in 761 ms.
 ```
 
 ```
-index=iamapi_prod sourcetype = kube:container:mgmntservice "Account created in "| rex field=_raw "in (?<time_spent>.*) ms"  | timechart span=60m avg(time_spent)
+index=index_name sourcetype = kube:container:servicename "Account created in "| rex field=_raw "in (?<time_spent>.*) ms"  | timechart span=60m avg(time_spent)
 ```
