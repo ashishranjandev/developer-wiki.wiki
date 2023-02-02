@@ -56,3 +56,14 @@ index=index_name sourcetype = kube:container:servicename "Active directory get u
 "Active directory get username is Successful" | eval word=if(like(_raw,"%Active directory get username is Successful%"), "SUCCESSFUL" , if(like(_raw,"%Active directory get username failed with : Account is disabled%"), "DISABLED ACCOUNT" , if(like(_raw,"%Active directory get username failed with : Account is disabled%"), "DISABLED ACCOUNT" , if(like(_raw,"%Active directory get username failed with : for user: %"), "NOT FOUND" , if(like(_raw,"%Active directory get username failed with : Multiple accounts of same type linked to person%"), "MULTIPLE ACCOUNTS" , "")))))
 | stats count by word
 ```
+
+Making line chart in splunk .. group by 60 minutes <br/>
+
+Sample <br/>
+```
+Account created in 761 ms.
+```
+
+```
+index=iamapi_prod sourcetype = kube:container:mgmntservice "Account created in "| rex field=_raw "in (?<time_spent>.*) ms"  | timechart span=60m avg(time_spent)
+```
