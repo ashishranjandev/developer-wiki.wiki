@@ -65,7 +65,9 @@ Account created in 761 ms.
 ```
 
 ```
-index=index_name sourcetype = kube:container:servicename "Account created in "| rex field=_raw "in (?<time_spent>.*) ms"  | timechart span=60m avg(time_spent)
+index=index_name sourcetype = kube:container:servicename "Account created in "
+| rex field=_raw "in (?<time_spent>.*) ms"  
+| timechart span=60m avg(time_spent)
 ```
 
 
@@ -77,7 +79,12 @@ DistinctUserMetric: Received password reset for domain :IN for the user : 67989b
 ```
 
 ```
-index=index_name sourcetype = kube:container:servicename "DistinctUserMetric: Received password reset for domain" | rex field=_raw "domain :(?<domain_name>.*) for"  | rex field=_raw "user :(?<user>.*)" | table domain_name, user | dedup domain_name, user | stats count by domain_name
+index=index_name sourcetype = kube:container:servicename "DistinctUserMetric: Received password reset for domain" 
+| rex field=_raw "domain :(?<domain_name>.*) for"  
+| rex field=_raw "user :(?<user>.*)" 
+| table domain_name, user 
+| dedup domain_name, user 
+| stats count by domain_name
 ```
 
 
@@ -89,5 +96,12 @@ DistinctUserMetric: Received password reset for domain :IN for the user : 67989b
 ```
 
 ```
-index=index_name sourcetype = kube:container:servicename "DistinctUserMetric: Received password reset for domain :$domain_selector$" | rex field=_raw "user :(?<user>.*)" | table user | dedup user  | where count > 3 | stats count as reset_count | eval desc=reset_count." Colleague(s) have reset their password more than 3 times for a domain $domain_selector$"| table desc
+index=index_name sourcetype = kube:container:servicename "DistinctUserMetric: Received password reset for domain :$domain_selector$" 
+| rex field=_raw "user :(?<user>.*)" 
+| table user 
+| dedup user  
+| where count > 3 
+| stats count as reset_count 
+| eval desc=reset_count." Colleague(s) have reset their password more than 3 times for a domain $domain_selector$"
+| table desc
 ```
