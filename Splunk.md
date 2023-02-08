@@ -79,3 +79,15 @@ DistinctUserMetric: Received password reset for domain :IN for the user : 67989b
 ```
 index=index_name sourcetype = kube:container:servicename "DistinctUserMetric: Received password reset for domain" | rex field=_raw "domain :(?<domain_name>.*) for"  | rex field=_raw "user :(?<user>.*)" | table domain_name, user | dedup domain_name, user | stats count by domain_name
 ```
+
+
+Get Count of Users who have tried more than 3 times
+
+Sample <br/>
+```
+DistinctUserMetric: Received password reset for domain :IN for the user : 67989b88-45cb-4e1c-abf1-46bba72f150e 
+```
+
+```
+index=index_name sourcetype = kube:container:servicename "DistinctUserMetric: Received password reset for domain :$domain_selector$" | rex field=_raw "user :(?<user>.*)" | table user | dedup user  | where count > 3 | stats count as reset_count | eval desc=reset_count." Colleague(s) have reset their password more than 3 times for a domain $domain_selector$"| table desc
+```
