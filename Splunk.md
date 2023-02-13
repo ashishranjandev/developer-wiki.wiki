@@ -105,3 +105,13 @@ index=index_name sourcetype = kube:container:servicename "DistinctUserMetric: Re
 | eval desc=reset_count." Colleague(s) have reset their password more than 3 times for a domain $domain_selector$"
 | table desc
 ```
+
+Create Line Chart based on time
+
+```
+index=index sourcetype = kube:container:servicename "Active directory get username failed with : for user: " OR
+"Active directory get username failed with : Multiple accounts of same type linked to person" OR 
+"Active directory get username failed with : Account is disabled" OR
+"Active directory get username is Successful" | eval word=if(like(_raw,"%Active directory get username is Successful%"), "SUCCESSFUL" , if(like(_raw,"%Active directory get username failed with : Account is disabled%"), "DISABLED ACCOUNT" , if(like(_raw,"%Active directory get username failed with : Account is disabled%"), "DISABLED ACCOUNT" , if(like(_raw,"%Active directory get username failed with : for user: %"), "NOT FOUND" , if(like(_raw,"%Active directory get username failed with : Multiple accounts of same type linked to person%"), "MULTIPLE ACCOUNTS" , ""))))) | 
+timechart span=1d count(eventtype) by word
+```
