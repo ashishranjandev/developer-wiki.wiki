@@ -372,3 +372,18 @@ apk update && apk add busybox-extras
 apk update && apk add bind-tools
 
 ```
+
+## Copy Files to and from Pod
+
+
+```shell
+kubectl cp empvalidation-7c4c84866b-88c98:/tmp actt_v19.sh
+
+kubectl cp actt_v19.sh empvalidation-7c4c84866b-88c98:/tmp/actt_v19.sh
+```
+
+## Executing a script on Pod
+
+```shell
+kubectl exec empvalidation-7c4c84866b-88c98 -- /bin/sh -c "`cat actt_v19.sh`"
+```
