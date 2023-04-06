@@ -22,3 +22,9 @@ CAST Date
 ```sql
 TO_CHAR(timestamp_column, 'DD/MM/YYYY') as submission_date
 ```
+
+Group by Hour
+```sql
+SELECT date_trunc('hour', completed_timestamp), count(1) from tasks where completed_timestamp > CURRENT_DATE - 1 
+group by date_trunc('hour', completed_timestamp);
+```
