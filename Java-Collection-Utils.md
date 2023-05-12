@@ -10,6 +10,13 @@ Sorting Collections
 
 ```java
 list.sort(Comparator.comparing(AnObject::getAttr));
+
+// Sorting in reverse order
+Comparator<Employee> employeeNameComparator
+      = Comparator.comparing(Employee::getName);
+    Comparator<Employee> employeeNameComparatorReversed 
+      = employeeNameComparator.reversed();
+
 ```
 
 Get Count
