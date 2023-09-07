@@ -48,6 +48,7 @@ g.V(#id).properties('prop').drop()
 ```
 
 Group Count
+
 ```shell
-g.V().has('accessmanagement', 'e7743c77-3bc3-4695-a5b0-95e7b0bc162b').hasLabel('Governance').groupCount().by('status')
+g.V().has('prop1', 'e7743c77-3bc3-4695-a5b0-95e7b0bc162b').hasLabel('Student').groupCount().by('status')
 ```
