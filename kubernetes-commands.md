@@ -387,3 +387,9 @@ kubectl cp actt_v19.sh empvalidation-7c4c84866b-88c98:/tmp/actt_v19.sh
 ```shell
 kubectl exec empvalidation-7c4c84866b-88c98 -- /bin/sh -c "`cat actt_v19.sh`"
 ```
+
+## Login into Kubernetes Node
+
+```shell
+kubectl debug node/aks-nodepool1-37663765-vmss000000 -it --image=mcr.microsoft.com/dotnet/runtime-deps:6.0
+```
