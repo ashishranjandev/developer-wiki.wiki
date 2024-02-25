@@ -44,15 +44,17 @@ What is module? <br/>
 
 Module JDK - Encapsulation
 
-                            ------------------------- <br/>
-Module Name.                | java.base             | <br/>
-<tr/>                       ------------------------- <br/>
-public exposed.             | java.logs             | <br/>
-<tr/>                       | java.util             | <br/>
-<tr/>                       ------------------------- <br/>
+
+Module Name. | java.base             | <br/>
+<tr/> ------------------------- <br/>
+public exposed.| java.logs             | <br/>
+public exposed.| java.util             | <br/>
+<tr/> ------------------------- <br/>
 private, encapsulated       |                       | <br/>
 (not accessible outside).   |                       | <br/>
-                            ------------------------- <br/>
+<tr/> ------------------------- <br/>
+
+
 ```java
 module java.base {
 exports java.lang; 
@@ -78,6 +80,106 @@ requires take module name <br/>
 ```
 java --list-modules
 
+jdk.crypto.cryptoki@11.0.17
+jdk.crypto.ec@11.0.17
+jdk.dynalink@11.0.17
+jdk.editpad@11.0.17
+jdk.hotspot.agent@11.0.17
+jdk.httpserver@11.0.17
+jdk.internal.ed@11.0.17
+jdk.internal.jvmstat@11.0.17
+jdk.internal.le@11.0.17
+
 java --describe-module java.sql
+
+exports java.sql
+exports javax.sql
+requires java.base mandated
+requires java.logging transitive
+requires java.xml transitive
+requires java.transaction.xa transitive
+uses java.sql.Driver
+
 ```
+### Migrating to Module based Architecture
+
+```
+javac -cp $classPath
+java -cp $classPath
+```
+No issue unless 
+
+1. Use Encapsulated types
+2. Using non-default modules
+
+Secenarios
+
+##### Code using internal APIs or Encapulated
+
+* Compiles with Java 8 with warning
+* Runs in Java 9
+* Compilation fails in Java 9 -> Use Jdeps for suggesting replacement
+* Run with Java 9 also fails with --illegal-access=deny -> This will fail
+* To run use java --illegal-access=permit -> Shows warning
+* javac --add-exports java.base/sun.security.X509=ALL-UNNAMED
+* jdeps -jdkinternals Main.class
+
+###### Importing packages outside from java se
+
+import javax.xml.bind.DatatypeConverter -> Java 9 Compile -> package does not exist <br/>
+
+Default: Only modules reachable from java.se accessible.
+
+![module graph](https://github.com/ashishranjandev/developer-wiki/blob/master/javalang/java9/module-graph.png)
+
+Why java.se.ee not included? <br/>
+
+Most java application servers ship with their own implementations of the ee APIs. So to avoid confict.
+
+```
+javac --add-modules java.xml.bind
+java --add-modules java.xml.bind 
+```
+Main class loadded as part of unnamed module.
+
+Use jdeps >> jdeps Main.class
+
+#### Collection changes
+
+Creating a list with 3 elements
+
+Java 8 way
+```java
+List<String> books = new ArrayList<>();
+        books.add("Java Programming");
+        books.add("Data Structures and Algorithms");
+        books.add("Design Patterns");
+
+// Alterative 
+
+List<String> books = Arrays.asList("Java Programming", "Data Structures and Algorithms", "Design Patterns");
+// Anonymous Instance collection Type
+
+//
+new ArrayList<>() {{ add("Java 9 mad"); }}
+Collections.emptyList();
+
+```
+
+Java 9 way
+```java
+List.of(1, 2, 3);
+// Intermediate Array Allocation
+
+Set.of("first", "second");
+// Null not allowed
+// Duplicates not allowed
+````
+
+### JShell
+
+
+
+
+
 
