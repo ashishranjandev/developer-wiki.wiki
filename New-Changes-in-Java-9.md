@@ -178,7 +178,79 @@ Set.of("first", "second");
 
 ### JShell
 
+REPL for Java -> Read Eval Print logs -> like Lisp, Groovy, Scala
 
+Why?
+
+* Quickly test Ideas
+* Exploring APIs -> Code completion, built in doc
+* Teaching tool
+
+```shell
+
+$ jshell
+
+jshell> 1 + 1
+$1 ==> 2
+
+// No semicolon is required
+// What is $1 -> Identifier that can be used later.
+
+jshell> "abc".matches("[ab]+b\\s")
+
+jshell> /save mysession.jsh
+jshell> /open mysession.jsh. -> print will happen again
+
+jshell --class-path   -> Sets class path
+jshell --class-path commons-lang-3.5.jar. -> explore libraries
+
+```
+
+```java
+
+Jshell jshell = jshell.create();
+List<SnippetEvent> events = jshell.eval("int i = 0;")
+Stream<SnippetEvent> vars = jshell.variables();
+
+```
+
+```java
+Map.of("Key 1", 1, "Key 2", 2) -> {Key 1= 1, Key 2 = 2}
+Map.ofEntries(Map.entry("key 1", true), Map.entry("key2", false))
+
+// Iteration Order is not guranteed for Map.Sets
+```
+
+#### Streams
+
+They are ephimermal. It can have infinite elements.
+
+Improvements
+
+* takewhile
+* dropwhile
+* ofNullable() -> For 0 or 1
+* iterate(T seed, Predicate<> hasNext, Unary next).  -> Predicate has been added.
+
+Sample Stream - 0,0,0,1,1,2,2,2
+
+* takeWhile(is 0) -> 0,0,0.    will be taken.
+* dropWhile(is 0) -> 1,1,2,1,2 will be taken.
+* Works well for Ordered Streams
+
+New Collectors -> Collectors -> Materialise stream into new collection
+
+##### Filtering
+
+```java
+
+Collector<...> filtering(Predicate<..> predicate, Collector<..> downstream)
+
+book.collect(groupingBy(Book::getAuthors, filtering(b -> b.getPrice() > 10, toSet())));
+
+```
+
+##### Optional -> 1 value or null value, supports Transformers 
 
 
 
