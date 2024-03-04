@@ -252,6 +252,13 @@ book.collect(groupingBy(Book::getAuthors, filtering(b -> b.getPrice() > 10, toSe
 
 ##### Optional -> 1 value or null value, supports Transformers 
 
+Optional.of("Hi")
+
+Optional.empty()
+
+s.map(String::toUpperCase) // "Hi"
+i.map(n -> n + 1) -> Empty option, no NPE
+
 
 
 
