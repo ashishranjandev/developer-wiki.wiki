@@ -252,13 +252,134 @@ book.collect(groupingBy(Book::getAuthors, filtering(b -> b.getPrice() > 10, toSe
 
 ##### Optional -> 1 value or null value, supports Transformers 
 
+Existing
+
+```java
 Optional.of("Hi")
 
 Optional.empty()
 
 s.map(String::toUpperCase) // "Hi"
 i.map(n -> n + 1) -> Empty option, no NPE
+```
 
+Addition to Optionals
 
+```java
+public void ifPresentOrElse(Consumer<? super T> action, Runnable emptyAction);
+
+public Stream<T> stream();
+
+public Optional<T> or(Supplier<? extends Optional<? extends T>> supplier);
+
+```
+
+```java
+        // Before ifPresentOrElse
+        full.ifPresent(System.out::println);
+        if (full.isPresent()) {
+            System.out.println(full.get());
+        } else {
+            System.out.println("Nothing here");
+        }
+
+        // After Java 9
+        full.ifPresentOrElse(System.out::println,
+                () -> System.out.println("Nothing here!"));
+
+```
+Interoperability between optional and streams. Now we can get a stream of 1 and 2.
+```java
+        Stream<Optional<Integer>> optionals =
+                Stream.of(Optional.of(1), Optional.empty(), Optional.of(2));
+
+        Stream<Integer> ints = optionals.flatMap(Optional::stream);
+
+        ints.forEach(System.out::println);
+
+        // Find all first authors of the books
+        Set<String> authors = Book.getBooks()
+                .map(book -> book.authors.stream().findFirst())
+                .flatMap(optAuthor -> optAuthor.stream())
+                .collect(Collectors.toSet());
+        System.out.println(authors);
+```
+Chaining of Optional
+```java
+        // Java 8
+        Book bestBookBefore = getBestOffer()
+                .orElse(getExternalOffer().orElse(localFallback.get()));  // .get() is BAD!
+
+        Optional<Book> bestBook =
+                getBestOffer()
+                .or(() -> getExternalOffer())
+                .or(() -> localFallback);
+
+```
+
+#### Other Changes
+
+##### Single Underscore is not a valid identifier -> Possible use might be lambda
+
+##### Try with Resources
+
+Before java 9 only the resources declared at the start would get closed. 
+However, If the resource is declared before the start it would not get closed
+
+```java
+// Java 8
+public void normalTryWithResources() throws IOException {
+        try (FileInputStream fis = new FileInputStream("~/tmp/test")) {
+           fis.read();
+        }
+    }
+
+// fis = null; // Re-assignment makes fis not 'effectively final'
+        try (FileInputStream fis2 = fis) {
+            fis2.read();
+        }
+// Java 9
+public void doWithFile(FileInputStream fis) throws IOException {
+        // Only if fis is 'effectively final', can this form be used
+        // fis has to be effectively final
+        try (fis) {
+            fis.read();
+        }
+
+    }
+
+```
+
+##### Generic Class
+
+```java
+ArrayList<String> list1 = new ArrayList<String>();
+        ArrayList<String> list2 = new ArrayList<>();
+        ArrayList<String> list3 = new ArrayList<>() {
+            @Override
+            public boolean add(String s) {
+                System.out.println("Adding " + s);
+                return super.add(s);
+            }
+        };
+```
+##### Private Interface Methods
+
+For common logic in Interfaces
+```java
+    double getPrice();
+
+    default double getPriceWithTax() {
+        return getPriceWithTaxInternal();
+    }
+
+    default double getPriceWithDiscount() {
+        return getPriceWithTaxInternal() * 0.80;
+    }
+
+    private double getPriceWithTaxInternal() {
+        return getPrice() * 1.20;
+    }
+```
 
 
