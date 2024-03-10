@@ -381,5 +381,24 @@ For common logic in Interfaces
         return getPrice() * 1.20;
     }
 ```
+##### Other Improvements
+
+* Java Doc is HTML 5 Compliant
+* Search added in Java Docs
+* Modules included in Java Docs
+* Support of Unicode upgraded from 6.2 to 8.0
+* Properties file now supports UTF-8 and not ISO-8859-1 -> No effect if only ASCII characters are there.
+* For Locale it uses Common Locale Data Repository(public data set describing localisation formats). Previously Java had its own home brew formats. -> For no impact, in java.locale.providers put COMPAT in front of CLDR
 
 
+##### Date
+
+Added in Time
+
+* long dividedBy()
+* Duration truncatedTo(TemporalUnit unit)
+* static Clock systemUTC()
+
+Added in Date
+
+Added in Date
