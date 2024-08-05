@@ -459,6 +459,7 @@ ProcessHandle textEditHandle =
 ##### HTTP Client
 
 |HTTP 2 | HTTP 1 |
+|-|-|
 |Request/Response| Request/Response|
 |GET/PUT/POST| GET/PUT/POST|
 |Binary Protocol| Text Protocol|
