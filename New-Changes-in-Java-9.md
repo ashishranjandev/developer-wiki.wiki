@@ -395,10 +395,165 @@ For common logic in Interfaces
 
 Added in Time
 
-* long dividedBy()
+* long dividedBy(Duration divisor)
 * Duration truncatedTo(TemporalUnit unit)
 * static Clock systemUTC()
 
-Added in Date
+Added in Clock
 
-Added in Date
+* static Clock systemUTC()
+
+```java
+        LocalDate birthDay = LocalDate.of(1991, 12, 6);
+
+        System.out.println(birthDay.
+                                datesUntil(LocalDate.now(), Period.ofYears(1)).
+                                map(date -> Year.of(date.getYear())).
+                                filter(Year::isLeap).
+                                count());
+```
+
+##### Process Handlers
+
+1. java.lang.Process - Represents all the process created by Java
+2. java.lang.ProcessHandler - Represent any native process on the operating system
+
+```mermaid
+classDiagram
+  class Process {
+    +start(): ProcessHandle
+    +destroy(): void
+    +isAlive(): boolean
++toHandle(): ProcessHandle
+  }
+
+  class ProcessHandle {
+    +info(): ProcessHandleInfo
+    +onExit(): CompletableFuture<ProcessHandle>
+    +destroy(): void
++info(): ProcessHandleInfo
+  }
+
+  class ProcessHandleInfo {
+    +pid(): long
+    +command(): String
+    +arguments(): String[]
+    +user(): String
+  }
+
+  JavaProcess --> ProcessHandle
+  ProcessHandle --> ProcessHandleInfo
+```
+```java
+long pidOld = Long.parseLong(ManagementFactory.getRuntimeMXBean().getName().split("@")[0]);
+        // With the new ProcessHandle API in Java 9:
+        long pidNew = ProcessHandle.current().pid();
+        long parentPid = ProcessHandle.current().parent().get().pid();
+
+ProcessHandle textEditHandle =
+          ProcessHandle.allProcesses()
+            .filter(h -> h.info().commandLine().map(cmd -> cmd.contains("TextEdit")).orElse(false))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No matching handle found"));
+```
+##### HTTP Client
+
+|HTTP 2 | HTTP 1 |
+|Request/Response| Request/Response|
+|GET/PUT/POST| GET/PUT/POST|
+|Binary Protocol| Text Protocol|
+|Mandatory TLS| Optional TLS|
+|Multiplexing over same TCP Connection| No Multiplexing|
+|Server Push Capability| No Server Push Capability|
+
+```java
+HttpClient.Builder builder = HttpClient.newBuilder();
+
+        builder.version(HttpClient.Version.HTTP_2)
+                .followRedirects(HttpClient.Redirect.ALWAYS);
+
+        HttpClient client = builder.build();
+
+        HttpRequest request = HttpRequest.newBuilder(URI.create("https://www.google.com"))
+                .header("User-Agent", "Java")
+                .timeout(Duration.ofMillis(500))
+                .GET()
+                .build();
+
+        CompletableFuture<HttpResponse<String>> response =
+        client.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+
+        response.thenAccept(r -> {
+            System.out.println("Version: " + r.version());
+            System.out.println(r.body());
+        });
+
+        response.join();
+```
+
+##### Reactive Streams
+
+* BackPressure Support for Stream Data
+* Vendor Neutral Specification
+* java.util.Concurrent - Flow API - Only Interfaces
+* Interoperability with Akka Streams, Rx Java 2, Spring 5
+* Not an end user API
+
+
+```mermaid
+sequenceDiagram
+  participant Publisher as Publisher
+  participant Subscription as Subscription
+  participant Subscriber as Subscriber
+
+  Publisher ->> Subscription: subscribe
+  Subscription ->> Subscriber: onSubscribe
+  Subscriber ->> Subscription: request
+  Subscription ->> Subscriber: onNext
+  Subscriber ->> Subscription: onComplete
+  Subscriber ->> Subscription: onError
+  Subscription ->> Publisher: cancel
+
+```
+
+##### Stack Walker
+
+* Low Performance
+* No Partial Handling
+
+```java
+classDiagram
+  class StackWalker {
+    +walk(): Stream<StackWalker.StackFrame>
+    +getCallerClass(): Class<?>
+  }
+
+  class StackWalker.StackFrame {
+    -className: String
+    -methodName: String
+  }
+
+  class StackWalker.Option {
+    -SHOW_REFLECT_FRAMES: StackWalker.Option
+    -SHOW_HIDDEN_FRAMES: StackWalker.Option
+  }
+
+  StackWalker --> StackWalker.StackFrame
+  StackWalker --> StackWalker.Option
+
+```
+
+#### Performance Improvements
+
+##### GC
+
+* CMS - Deprecated
+* G1GC - Default GC in Server mode (Introduced in Java 6)
+
+Generation garbage collectors divided the Heap
+
+* Eden
+* Survivor Region
+* Tenured
+
+
