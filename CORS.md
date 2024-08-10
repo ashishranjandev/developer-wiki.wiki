@@ -73,3 +73,6 @@ sequenceDiagram
     end
 
 ```
+
+Given that most CORS requests first make a preflight request to make things faster, they can be cached. 
+To control the lifetime of the preflight request, we can use the Access‑Control‑Max‑Age header. (Max for Firefox - 24h, Chrome - 10m)
