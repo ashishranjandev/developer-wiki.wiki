@@ -557,4 +557,172 @@ Generation garbage collectors divided the Heap
 * Survivor Region
 * Tenured
 
+Issues 
+* Stop the world GC Pause
+* Too many configurations
 
+What is new
+* Instead of dividing in 3 continous regions - Heap divided into multiple regions of 32 MB
+* Now G1 GC works incrementally -low pause time
+* GC of Eden and Survivor region can happen in parallel
+* parallel marking phase
+* Tuneable pause time, low pause time
+* (-) Parallel GC threads - takes up CPU time
+* (-) Trade throughput for latency
+* Automated tuning
+* this is especially beneficial for large heaps
+* It has pause time interval, so that GC does not happen very often
+* Faster memory management with low tuning
+
+```shell
+-XX:MaxGCPauseMillis=200
+## Not enabled by default
+-XX:+G1EnableStringDeduplication 
+```
+
+##### String Performance Improvements
+
+* Compact Strings
+* Concatenation
+
+###### Compact Strings
+
+Before Java 9 <br/>
+ 
+```java
+public final class String
+    implements java.io.Serializable, Comparable<String>, CharSequence {
+    /** The value is used for character storage. */
+    private final char value[];
+```
+
+This char[] used to store - Ashish as |A|0|s|0|i|0|s|h|0| <br/>
+Default encoding is UTF-16. Hence for (most) string with only ASCII values we were using double storage in heap.
+
+From Java 9 <br/>
+```java
+public final class String
+    implements java.io.Serializable, Comparable<String>, CharSequence {
+
+    @Stable
+    private final byte[] value;
+
+    /**
+     * The identifier of the encoding used to encode the bytes in
+     * {@code value}. The supported values in this implementation are
+     *
+     * LATIN1
+     * UTF16
+     */
+    private final byte coder;
+```
+
+The code byte will tell us if value contains LATIN 1 or UTF 16. Hence for latin characters we can save space.
+
+Since Strings are major part of any Heap. This can free up around 10-15% of heap.
+
+###### String concatenation
+
+```java
+String s = "a" + "b" + "c";
+// this gets translated to 
+String s = new StringBuilder;
+s.append("a");
+s.append("b");
+s.append("c");
+````
+
+However if we were to improve it, it would need recompiling. 
+
+* Hence Java has marked this as Invokedynamic byte code.
+* There will be a late binding to actual implementation.
+* Stable bytecode, where future improvement is possible. This was used for lambdas as well.
+
+##### Java Serialisation
+
+```mermaid
+sequenceDiagram
+  participant Java as Java
+  participant Raw_Data as Raw_Data
+
+Java ->> Raw_Data: ObjectOutputStream
+Raw_Data ->> Java: ObjectInputStream
+
+```
+
+the second step is security nightmare as any input can become executable java code.
+
+
+```java
+public interface ObjectInputFilter {
+
+    /**
+     * Check the class, array length, number of object references, depth,
+     * stream size, and other available filtering information.
+     * Implementations of this method check the contents of the object graph being created
+     * during deserialization. The filter returns {@link Status#ALLOWED Status.ALLOWED},
+     * {@link Status#REJECTED Status.REJECTED}, or {@link Status#UNDECIDED Status.UNDECIDED}.
+     *
+     * @param filterInfo provides information about the current object being deserialized,
+     *             if any, and the status of the {@link ObjectInputStream}
+     * @return  {@link Status#ALLOWED Status.ALLOWED} if accepted,
+     *          {@link Status#REJECTED Status.REJECTED} if rejected,
+     *          {@link Status#UNDECIDED Status.UNDECIDED} if undecided.
+     */
+    Status checkInput(FilterInfo filterInfo);
+}
+```
+
+checkInput is used before the bytes are actually used by using 
+* Instance Method - ObjectInputSteam::setObjectInputFilter
+* All Streams - ObjectInputFilter.Config.setSerialFilter
+* (Backported till Java 6)jdk.serialFilter - maxbytes,maxarrays,maxdepth or packages (allowed or blocked).
+
+#### TLS
+
+##### Introduction to ALPN : Application L
+
+Now Application Layer protocol can be selected during TLS handshake.<br/>
+Earlier ALP negotiation used to happen after the TLS handshake.
+
+
+```mermaid
+sequenceDiagram
+  participant Client as Client
+  participant Server as Server
+
+Client ->> Server: Client Hello with Protocol
+Server ->> Client: Server Hello with Selected protocol
+
+```
+This is required for HTTP/2.
+
+##### DTLS - Datagram TLS
+
+TLS is designed for reliable communications like TCP.
+However DTLS is for unsecured comm. No order no acknowledgement.
+
+Java 9 supports DTLS 1.0,1.2 -> along with TLS 1.1, 1.2 through SSL Engine and Datagram socket.
+
+##### OCSP Stapling : Online Certificate Status Protocol
+
+Even if the server certificate is valid. It could be revoked by authority.
+Hence the application has to check the server status with OCSP. This could overwhelm OCSP server.
+
+```mermaid
+sequenceDiagram
+  participant Client as Client
+  participant Server as Server
+participant OCSP_Server as OCSP_Server
+
+Client ->> Server: Start TLS Connection
+Server ->> OCSP_Server : Verify Certificate Status - with timestamp till what time response can be cached
+Server ->> Server : Cache the OCSP response
+Server ->> Client: return stapled certificate - with timestamp till what time Cert can be trusted
+```
+
+##### SHA Certificates are disabled
+
+An attack was found on this hash function that allows attackers to create deliberate hash collisions, that's bad. In response to this, **certificates that are still signed using the SHA-1 hash function are now rejected by default in Java 9**.
+
+default rejection only applies to certificates that chain back to a root certificate that is part of the default trusted root certificate authorities in the JDK. If you use your own local or enterprise root certificates with the SHA-1 hash, those are not affected. They will still be accepted. Of course, you shouldn't use those, and if you do, you should move to a more secure certificate. The good news is that in Java 9 support is added for the SHA-3 family of hash functions, which are currently the state of the art in standardized secure hashing
