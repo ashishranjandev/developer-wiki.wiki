@@ -1,70 +1,3 @@
-
-### ⚙️ Deep Dive: Java 12 Internal Changes
-
-#### 1. Shenandoah GC (Experimental)
-
-**The Problem:** Traditional Garbage Collectors (like Parallel or G1) have pause times that tend to grow as your Heap size grows. Cleaning a 100GB heap takes much longer than a 2GB heap.
-
-**Pre-Java 12 (The Scaling Pause)**
-
-* **Behavior:** You have a massive 50GB heap. When the GC kicks in to compact memory (move objects around), it freezes the application.
-* **Result:** A "Stop-the-World" pause that might last 200ms or even seconds, causing lag spikes for users.
-
-**Java 12 (The Shenandoah Way)**
-
-* **Behavior:** Shenandoah does the heavy lifting (compaction) **concurrently** (at the same time your application runs).
-* **Result:** Pause times drop to extremely low levels (<10ms) and **do not scale with heap size**. A 200GB heap has roughly the same tiny pause as a 2GB heap.
-* **Usage:**
-```bash
-java -XX:+UnlockExperimentalVMOptions -XX:+UseShenandoahGC -jar myapp.jar
-
-```
-
-
-
-#### 2. G1 GC: Abortable Mixed Collections
-
-**The Problem:** Sometimes G1 (the default collector) bites off more than it can chew. It starts cleaning a region of memory, aiming for a 50ms pause, but discovers it's too messy and takes 200ms instead, freezing your app.
-
-**Pre-Java 12 (The "Committed" Way)**
-
-* **Behavior:** Once G1 started a "Mixed Collection" cycle, it **had** to finish it.
-* **Scenario:** If the collection took longer than expected, G1 kept going, ignoring your `-XX:MaxGCPauseMillis` target.
-* **Consequence:** Unpredictable latency spikes.
-
-**Java 12 (The "Abortable" Way)**
-
-* **Behavior:** G1 breaks the collection set into "Mandatory" and "Optional" parts.
-* **Scenario:** If the Mandatory part takes too long, G1 **aborts** the Optional part and stops the collection immediately.
-* **Consequence:** It respects your pause time targets much more strictly.
-
-#### 3. Default CDS Archives
-
-**The Problem:** Java applications can be slow to start because the JVM has to load and verify thousands of core classes (`String`, `Integer`, `ArrayList`) every time.
-
-**Pre-Java 12 (The Manual Way)**
-To speed up startup using Class Data Sharing (CDS), you had to run a complex command to generate the archive yourself.
-
-```bash
-# Old way: You had to run this manually to create the archive
-java -Xshare:dump
-
-```
-
-**Java 12 (The Automatic Way)**
-
-* **Behavior:** The JDK build process generates a CDS archive for the core classes automatically.
-* **Result:** You get faster startup times out of the box with zero configuration.
-
-```bash
-# No extra steps needed. It just works.
-java -jar myapp.jar
-
-```
-
----
-
-
 # ☕ Java 12: The Complete Guide
 
 ## 1. Syntax Changes (Language Updates) 🛠️
@@ -98,7 +31,19 @@ switch (day) {
 ```
 
 **Java 12 (The Arrow Syntax)**
-The switch returns a value directly.
+The switch returns a value directly. The logic flows cleanly without risk of falling through to the wrong case.
+
+```mermaid
+graph LR
+    Input(Input: Day) --> Switch{Switch Expression}
+    Switch -- MONDAY, TUESDAY, WEDNESDAY --> Res1["Work"]
+    Switch -- SUNDAY --> Res2["Rest"]
+    Switch -- Default --> Res3[Exception]
+    Res1 --> Final[Assign to 'type']
+    Res2 --> Final
+    Res3 --> Final
+
+```
 
 ```java
 Day day = Day.MONDAY;
@@ -112,11 +57,24 @@ String type = switch (day) {
 
 ```
 
+---
+
 ## 2. API Improvements 🌊
 
 ### The `teeing()` Collector
 
 A new Stream collector that acts like a pipe "T-joint," allowing you to collect data in two different directions at once and merge the results.
+
+```mermaid
+graph LR
+    Stream(Input Stream) --> Teeing{Teeing Collector}
+    Teeing --> Col1[Collector 1: Sum]
+    Teeing --> Col2[Collector 2: Average]
+    Col1 --> Merger(Merger Function)
+    Col2 --> Merger
+    Merger --> Final[Final Result]
+
+```
 
 **Pre-Java 12 (The Two-Pass Way)**
 To get a Sum and Average, you often had to process the stream twice.
@@ -173,15 +131,6 @@ String output = fmt.format(25000); // Returns "25K"
 
 Useful for formatting generated code or multi-line strings.
 
-**Pre-Java 12**
-Manual string manipulation/looping.
-
-```java
-String html = "<html>\n<body>";
-// Requires splitting and appending spaces manually
-
-```
-
 **Java 12**
 
 ```java
@@ -194,20 +143,33 @@ String indented = html.indent(4); // Adds 4 spaces to the start of every line
 
 Finds the exact byte position where two files differ.
 
-**Java 12**
-
 ```java
 long mismatch = Files.mismatch(Path.of("fileA.txt"), Path.of("fileB.txt"));
 // Returns -1 if identical, or the index of the first different byte.
 
 ```
 
+---
+
 ## 3. Under the Hood (Internals & Performance) ⚙️
 
 ### Shenandoah GC (Experimental) 🧹
 
-* **Old Way:** Pause times increased as heap size increased. Large heaps meant large pauses.
-* **Java 12:** Shenandoah performs concurrent compaction. Pause times are minimal (<10ms) and **independent** of heap size (2GB or 200GB = same pause).
+**Old Way:** Pause times increased as heap size increased. Large heaps meant large pauses.
+**Java 12:** Shenandoah performs concurrent compaction. Pause times are minimal (<10ms) and **independent** of heap size (2GB or 200GB = same pause).
+
+```mermaid
+sequenceDiagram
+    participant App as Java App Threads
+    participant GC as Shenandoah GC
+    App->>App: Running
+    App->>GC: Concurrent Mark (App keeps running)
+    GC->>GC: Marking Objects...
+    App->>GC: Concurrent Evacuation (App keeps running)
+    GC->>GC: Moving Objects (Compaction)...
+    Note over App, GC: Pause times are tiny (<10ms)
+
+```
 
 ### G1 GC Improvements 🧠
 
@@ -219,3 +181,9 @@ long mismatch = Files.mismatch(Path.of("fileA.txt"), Path.of("fileB.txt"));
 
 * **Old Way:** Developers had to manually run `java -Xshare:dump` to create a Class Data Sharing archive.
 * **Java 12:** The JDK ships with a pre-generated CDS archive for core classes, speeding up startup time automatically.
+
+---
+
+How do those diagrams look to you? If they help clarify things, we can definitely keep using them!
+
+Are you ready to jump into **Java 13** and tackle **Text Blocks**?
